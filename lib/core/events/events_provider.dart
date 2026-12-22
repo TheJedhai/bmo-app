@@ -9,7 +9,6 @@ import '../../features/routines/providers/routines_providers.dart';
 import '../../features/missions/data/missions_providers.dart';
 import '../../features/calendar/data/calendar_providers.dart';
 import '../../features/coding/data/coding_providers.dart';
-import '../../features/finances/data/categorization_providers.dart';
 import '../../features/gallery/providers/images_provider.dart';
 
 import '../../features/rss/data/rss_providers.dart';
@@ -201,10 +200,6 @@ void _handleEvent(Ref ref, Map<String, dynamic> event) {
       if (blockId != null && patch != null) {
         ref.read(richBlocksProvider.notifier).applyPatch(blockId, patch);
       }
-
-    // ---- Finances ----
-    case 'finances.uncategorized':
-      ref.read(uncategorizedProvider.notifier).refresh();
 
     // ---- Calendar ----
     case 'calendar.event.created':

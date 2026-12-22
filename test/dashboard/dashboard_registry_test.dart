@@ -15,4 +15,9 @@ void main() {
       isEmpty,
     );
   });
+
+  test('dashboard não tem card de finanças', () {
+    expect(dashboardWidgets.where((s) => s.id == 'financas'), isEmpty);
+    expect(dashboardWidgets.where((s) => s.route == '/financas'), isEmpty);
+  });
 }

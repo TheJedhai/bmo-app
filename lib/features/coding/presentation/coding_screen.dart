@@ -15,8 +15,7 @@ class CodingScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Gate opt-in: se o perfil atual não tem a feature 'coding', redireciona
-    // para a raiz. Este padrão serve de referência para outras features com
-    // gate opt-in (ex: 'finances').
+    // para a raiz.
     final features = ref.watch(enabledFeaturesProvider);
     if (!features.contains('coding')) {
       WidgetsBinding.instance.addPostFrameCallback((_) {

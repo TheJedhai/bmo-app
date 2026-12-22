@@ -14,7 +14,6 @@ import '../../features/coding/presentation/coding_project_settings_screen.dart';
 import '../../features/coding/presentation/coding_run_screen.dart';
 import '../../features/coding/presentation/coding_task_screen.dart';
 import '../../features/coding/presentation/coding_screen.dart';
-import '../../features/finances/presentation/finances_screen.dart';
 import '../../features/vault/presentation/vault_screen.dart';
 import '../events/events_provider.dart';
 import '../identity/identity_provider.dart';
@@ -152,6 +151,13 @@ String? redirectLegacyMemories(BuildContext context, GoRouterState state) {
   return null;
 }
 
+/// Finanças saíram como feature: `/financas` volta para a raiz em vez de
+/// erro de rota.
+String? redirectLegacyFinances(BuildContext context, GoRouterState state) {
+  if (state.uri.path == '/financas') return '/';
+  return null;
+}
+
 /// Rotas internas do [ShellRoute] (o chassis BMO fica no [appRouter]).
 ///
 /// Públicas para os testes de navegação montarem um router enxuto com a
@@ -166,7 +172,6 @@ String? redirectLegacyMemories(BuildContext context, GoRouterState state) {
 /// /cofre                 VaultScreen
 /// /calendario            CalendarScreen
 /// /calendarios           CalendarsScreen
-/// /financas              FinancesScreen
 /// /coding                CodingScreen
 /// /coding/runs/:runId    CodingRunScreen
 /// /coding/tasks/:taskId  CodingTaskScreen
@@ -221,11 +226,6 @@ final List<RouteBase> appRoutes = [
     path: '/calendarios',
     pageBuilder: (context, state) =>
         _buildFeaturePage(const CalendarsScreen(), state),
-  ),
-  GoRoute(
-    path: '/financas',
-    pageBuilder: (context, state) =>
-        _buildFeaturePage(const FinancesScreen(), state),
   ),
   GoRoute(
     path: '/coding',
@@ -306,6 +306,7 @@ final appRouter = GoRouter(
   initialLocation: '/',
   redirect: (context, state) =>
       redirectLegacyMemories(context, state) ??
+      redirectLegacyFinances(context, state) ??
       redirectLegacyProjectChat(context, state),
   routes: [
     ShellRoute(

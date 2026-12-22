@@ -47,6 +47,8 @@ void main() {
       expect(resolveDeepLinkPath(Uri.parse('bmo://go/nao-existe')), '/');
       // projectId é int.parse no pageBuilder — valor não numérico cai na raiz.
       expect(resolveDeepLinkPath(Uri.parse('bmo://go/coding/abc')), '/');
+      // Finanças saiu do router — link antigo cai na raiz.
+      expect(resolveDeepLinkPath(Uri.parse('bmo://go/financas')), '/');
     });
 
     test('link da raiz (bmo://go) -> /', () {
@@ -149,8 +151,8 @@ void main() {
       c.onUri(Uri.parse('bmo://go/cofre'));
       expect(called, ['/cofre']);
       // Um link quente diferente chega depois — já pronto, navega na hora.
-      c.onUri(Uri.parse('bmo://go/financas'));
-      expect(called, ['/cofre', '/financas']);
+      c.onUri(Uri.parse('bmo://go/calendario'));
+      expect(called, ['/cofre', '/calendario']);
     });
 
     test('mesmo URI dentro da janela -> navega uma vez (dedup de entrega dupla)', () {

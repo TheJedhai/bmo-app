@@ -4,7 +4,6 @@ import '../../core/navigation/app_router.dart';
 import '../../core/theme/bmo_theme.dart';
 import '../calendar/presentation/widgets/calendar_dash_card.dart';
 import '../coding/presentation/widgets/coding_dash_card.dart';
-import '../finances/presentation/widgets/finances_dash_card.dart';
 import '../gallery/widgets/gallery_modal.dart';
 import 'widgets/chat_card.dart';
 import 'widgets/clock_card.dart';
@@ -76,9 +75,9 @@ class DashWidgetSpec {
 /// No grid mobile de 2 colunas o preenchimento depende da ordem: um span-2
 /// que chega depois de um span-1 preenchendo só uma coluna desce além do
 /// vão e abre um buraco ao lado do span-1. Por isso os span-1 ficam em
-/// pares consecutivos (casa+chat, galeria+coding, cofre+financas) e os
+/// pares consecutivos (casa+chat, galeria+coding) e os
 /// span-2 no topo. Ao reordenar, mantenha essa paridade — e note que
-/// [featureKey] pode esconder cards em runtime (coding, financas),
+/// [featureKey] pode esconder cards em runtime (coding),
 /// reencadeando os pares que restam.
 final List<DashWidgetSpec> dashboardWidgets = [
   const DashWidgetSpec(
@@ -177,18 +176,6 @@ final List<DashWidgetSpec> dashboardWidgets = [
     route: '/cofre',
     builder: _vaultCardBuilder,
   ),
-  const DashWidgetSpec(
-    id: 'financas',
-    title: 'Finanças',
-    accent: BmoColors.accentGreen,
-    pulseDelay: Duration(milliseconds: 3500),
-    featureKey: 'finances',
-    onTap: _goToFinances,
-    showInNavBar: true,
-    navIcon: Icons.monetization_on_outlined,
-    route: '/financas',
-    builder: _financesCardBuilder,
-  ),
 ];
 
 void _goToMissions(BuildContext _) {
@@ -209,10 +196,6 @@ void _goToChat(BuildContext _) {
 
 void _goToVault(BuildContext _) {
   appRouter.push('/cofre');
-}
-
-void _goToFinances(BuildContext _) {
-  appRouter.push('/financas');
 }
 
 void _goToCoding(BuildContext _) {
@@ -249,10 +232,6 @@ Widget _chatCardBuilder(BuildContext context, Color accent) {
 
 Widget _vaultCardBuilder(BuildContext context, Color accent) {
   return VaultCard(accent: accent);
-}
-
-Widget _financesCardBuilder(BuildContext context, Color accent) {
-  return FinancesDashCard(accent: accent);
 }
 
 Widget _codingCardBuilder(BuildContext context, Color accent) {
