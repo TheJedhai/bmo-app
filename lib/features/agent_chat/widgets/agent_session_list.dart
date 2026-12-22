@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:bmo_app/features/routines/providers/routines_providers.dart';
+
 import '../../../core/theme/bmo_theme.dart';
 import '../data/agent_session.dart';
 import '../providers/agent_chat_providers.dart';
+import 'agent_days_dialog.dart';
 
 /// Sidebar de sessões do chat v2: nova, renomear, apagar e buscar.
 ///
@@ -23,10 +26,9 @@ class _AgentSessionListState extends ConsumerState<AgentSessionList> {
   final _searchController = TextEditingController();
   String _query = '';
 
-  /// Quantos dias ficam sempre visíveis; o resto entra em "Mais dias (N)".
+  /// Quantos dias ficam sempre visíveis na barra; o resto fica na janela
+  /// "Conversas dos dias".
   static const _kCollapsedDays = 3;
-
-  bool _daysExpanded = false;
 
   @override
   void dispose() {
@@ -97,6 +99,18 @@ class _AgentSessionListState extends ConsumerState<AgentSessionList> {
     }
   }
 
+  Future<void> _openDaysWindow(String? selected) async {
+    final chosen = await showDialog<AgentSession>(
+      context: context,
+      builder: (_) => AgentDaysDialog(selectedId: selected),
+    );
+    if (chosen == null || !mounted) return;
+    ref
+        .read(selectedAgentSessionProvider(widget.projectId).notifier)
+        .select(chosen.id);
+    widget.onItemTap?.call();
+  }
+
   void _snack(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -118,6 +132,10 @@ class _AgentSessionListState extends ConsumerState<AgentSessionList> {
     final dailyAsync = widget.projectId == null
         ? ref.watch(dailyAgentSessionsProvider)
         : null;
+    final dayRoll = widget.projectId == null
+        ? (ref.watch(routineConfigProvider).valueOrNull?.dayRoll ?? '04:00')
+        : '04:00';
+    final today = currentDailyDate(DateTime.now(), dayRoll);
 
     return Container(
       color: BmoColors.screenBg,
@@ -208,10 +226,10 @@ class _AgentSessionListState extends ConsumerState<AgentSessionList> {
                   widget.onItemTap?.call();
                 }
 
-                // Dias: os 3 mais recentes; o resto recolhe. A sessão
-                // selecionada fica visível mesmo sendo antiga.
+                // Dias: os 3 mais recentes; o resto fica na janela "Ver
+                // mais". A sessão selecionada fica visível mesmo sendo
+                // antiga. Com busca na barra, mostra todos os dias achados.
                 var visibleDaily = filteredDaily;
-                var hiddenDays = 0;
                 if (_query.isEmpty &&
                     filteredDaily.length > _kCollapsedDays) {
                   final rest = filteredDaily.skip(_kCollapsedDays).toList();
@@ -219,13 +237,10 @@ class _AgentSessionListState extends ConsumerState<AgentSessionList> {
                   for (final session in rest) {
                     if (session.id == selected) selectedDaily = session;
                   }
-                  hiddenDays = rest.length - (selectedDaily == null ? 0 : 1);
-                  if (!_daysExpanded) {
-                    visibleDaily = [
-                      ...filteredDaily.take(_kCollapsedDays),
-                      if (selectedDaily != null) selectedDaily,
-                    ];
-                  }
+                  visibleDaily = [
+                    ...filteredDaily.take(_kCollapsedDays),
+                    if (selectedDaily != null) selectedDaily,
+                  ];
                 }
 
                 final rows = <Widget>[
@@ -235,17 +250,15 @@ class _AgentSessionListState extends ConsumerState<AgentSessionList> {
                       _SessionItem(
                         session: session,
                         selected: session.id == selected,
-                        hasNovelty: session.unread,
+                        hasNovelty: session.unread &&
+                            isSameDailyDate(session.day, today),
                         onTap: () => select(session.id),
                         onRename: null,
                         onDelete: null,
                       ),
-                    if (hiddenDays > 0 || _daysExpanded)
-                      _DaysToggle(
-                        expanded: _daysExpanded,
-                        hidden: hiddenDays,
-                        onTap: () =>
-                            setState(() => _daysExpanded = !_daysExpanded),
+                    if (_query.isEmpty && daily.length > _kCollapsedDays)
+                      _SeeMoreDays(
+                        onTap: () => _openDaysWindow(selected),
                       ),
                   ],
                   if (filtered.isNotEmpty) ...[
@@ -441,17 +454,11 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// "Mais dias (N)" / "Menos dias": recolhe a cauda da seção Dias.
-class _DaysToggle extends StatelessWidget {
-  final bool expanded;
-  final int hidden;
+/// "Ver mais": abre a janela com todos os dias.
+class _SeeMoreDays extends StatelessWidget {
   final VoidCallback onTap;
 
-  const _DaysToggle({
-    required this.expanded,
-    required this.hidden,
-    required this.onTap,
-  });
+  const _SeeMoreDays({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -461,14 +468,14 @@ class _DaysToggle extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
           children: [
-            Icon(
-              expanded ? Icons.expand_less : Icons.expand_more,
+            const Icon(
+              Icons.expand_more,
               size: 16,
               color: BmoColors.textMuted,
             ),
             const SizedBox(width: 6),
             Text(
-              expanded ? 'Menos dias' : 'Mais dias ($hidden)',
+              'Ver mais',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: BmoColors.textSecondary,
                   ),

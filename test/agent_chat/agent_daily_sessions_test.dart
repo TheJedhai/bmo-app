@@ -42,7 +42,7 @@ class FakeDailyClient extends AgentChatClient {
     }),
   ];
 
-  /// Dias antigos extras, para o recolhimento de "Mais dias (N)".
+  /// Dias antigos extras, para a barra e a janela "Ver mais".
   List<AgentSession> extraDaily = const [];
 
   final readCalls = <String>[];
@@ -155,8 +155,8 @@ void main() {
     expect(daysY, lessThan(normalY));
   });
 
-  testWidgets('só 3 dias visíveis; o selecionado antigo fica e "Mais dias" '
-      'expande', (tester) async {
+  testWidgets('só 3 dias na barra; o selecionado antigo fica e "Ver mais" '
+      'abre a janela', (tester) async {
     AgentSession aged(String id, String title, String day) =>
         AgentSession.fromJson({
           'id': id,
@@ -181,14 +181,18 @@ void main() {
     expect(find.text('16/11/2026'), findsOneWidget);
     expect(find.text('15/11/2026'), findsNothing);
     expect(find.text('13/11/2026'), findsOneWidget);
-    expect(find.text('Mais dias (2)'), findsOneWidget);
+    expect(find.text('Mais dias (2)'), findsNothing);
+    expect(find.text('Ver mais'), findsOneWidget);
 
-    await tester.tap(find.text('Mais dias (2)'));
+    await tester.tap(find.text('Ver mais'));
     await tester.pumpAndSettle();
 
-    expect(find.text('15/11/2026'), findsOneWidget);
-    expect(find.text('14/11/2026'), findsOneWidget);
-    expect(find.text('Menos dias'), findsOneWidget);
+    expect(find.text('Conversas dos dias'), findsOneWidget);
+    expect(find.text('Novembro de 2026'), findsOneWidget);
+    expect(find.text('Terça, 17'), findsOneWidget);
+    expect(find.text('Domingo, 15'), findsOneWidget);
+    expect(find.text('Sábado, 14'), findsOneWidget);
+    expect(find.text('Sexta, 13'), findsOneWidget);
   });
 
   testWidgets('chat de projeto não abre conversa do dia', (tester) async {
