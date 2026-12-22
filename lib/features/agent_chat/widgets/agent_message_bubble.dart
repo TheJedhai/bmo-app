@@ -111,6 +111,49 @@ class _SystemMessage extends StatelessWidget {
   }
 }
 
+/// Agrupa chips de ferramenta por `name` numa resposta do BMO. A primeira
+/// chamada fica na posição em que apareceu e representa o grupo (sem
+/// contador); as seguintes somem. Chamadas com cartão de aprovação, ou com
+/// estado `awaiting`/`denied`, continuam com chip próprio.
+///
+/// [parts] pode ser a resposta inteira, inclusive as partes de mensagens
+/// assistentes consecutivas do mesmo turno.
+List<AgentPart> groupToolChips(List<AgentPart> parts) {
+  final approvalCallIds = <String>{
+    for (final part in parts)
+      if (part is AgentApprovalPart) part.callId,
+  };
+  bool separate(AgentToolPart tool) =>
+      approvalCallIds.contains(tool.callId) ||
+      tool.status == AgentToolStatus.awaiting ||
+      tool.status == AgentToolStatus.denied;
+
+  final callsByName = <String, List<AgentToolPart>>{};
+  for (final part in parts) {
+    if (part is AgentToolPart && !separate(part)) {
+      callsByName.putIfAbsent(part.name, () => []).add(part);
+    }
+  }
+
+  final emitted = <String>{};
+  final out = <AgentPart>[];
+  for (final part in parts) {
+    if (part is AgentToolPart && !separate(part)) {
+      if (!emitted.add(part.name)) continue;
+      final calls = callsByName[part.name]!;
+      final status = calls.any((c) => c.status == AgentToolStatus.running)
+          ? AgentToolStatus.running
+          : calls.any((c) => c.status == AgentToolStatus.ok)
+              ? AgentToolStatus.ok
+              : AgentToolStatus.failed;
+      out.add(part.copyWith(status: status));
+    } else {
+      out.add(part);
+    }
+  }
+  return out;
+}
+
 /// Numa mensagem, o cartão de aprovação vem antes do bloco rico que a
 /// ferramenta aprovada gerou. O servidor manda na ordem `tool → rich →
 /// approval`; aqui as peças ricas ficam num buffer e são despejadas depois
@@ -164,7 +207,7 @@ class _AssistantParts extends StatelessWidget {
       );
     }
 
-    final parts = _orderCards(message.parts);
+    final parts = _orderCards(groupToolChips(message.parts));
     final children = <Widget>[];
     for (var index = 0; index < parts.length; index++) {
       final part = parts[index];

@@ -67,17 +67,43 @@ class _AgentMessageListState extends State<AgentMessageList> {
     });
   }
 
+  /// Um turno pode chegar em várias mensagens assistentes seguidas: junta
+  /// tudo numa resposta só para os chips da mesma ferramenta se agruparem
+  /// entre elas. A mensagem vazia em streaming fica de fora para segurar o
+  /// indicador de digitação.
+  List<AgentMessage> _mergeAssistantRuns(List<AgentMessage> messages) {
+    final out = <AgentMessage>[];
+    for (final message in messages) {
+      if (message.isAssistant &&
+          message.parts.isNotEmpty &&
+          out.isNotEmpty &&
+          out.last.isAssistant) {
+        final previous = out.removeLast();
+        out.add(AgentMessage(
+          id: previous.id,
+          role: AgentRole.assistant,
+          createdAt: previous.createdAt,
+          parts: [...previous.parts, ...message.parts],
+        ));
+      } else {
+        out.add(message);
+      }
+    }
+    return out;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final messages = _mergeAssistantRuns(widget.messages);
     return ListView.builder(
       controller: _controller,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-      itemCount: widget.messages.length,
+      itemCount: messages.length,
       itemBuilder: (context, index) {
-        final message = widget.messages[index];
+        final message = messages[index];
         return AgentMessageBubble(
           message: message,
-          streaming: widget.streaming && index == widget.messages.length - 1,
+          streaming: widget.streaming && index == messages.length - 1,
           onApprove: widget.onApprove,
           onDeny: widget.onDeny,
         );
