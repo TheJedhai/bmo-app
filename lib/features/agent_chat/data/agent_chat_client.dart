@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -111,6 +112,22 @@ class AgentChatClient {
     if (response.statusCode != 204 && response.statusCode != 200) {
       throw _exception(response.statusCode, response.body);
     }
+  }
+
+  // ── fala ──────────────────────────────────────────────────────────────────
+
+  /// `POST /api/v1/voice/transcribe` — WAV gravado no aparelho → texto.
+  ///
+  /// Só transcreve; a mensagem vai depois pelo [sendTurn] normal.
+  Future<String> transcribe(Uint8List wav) async {
+    final response = await _client.post(
+      Uri.parse('$_baseUrl/api/v1/voice/transcribe'),
+      headers: {'Content-Type': 'audio/wav'},
+      body: wav,
+    );
+    _ensureOk(response, 200);
+    final json = jsonDecode(utf8.decode(response.bodyBytes));
+    return (json as Map<String, dynamic>)['text'] as String;
   }
 
   // ── sessões ───────────────────────────────────────────────────────────────

@@ -70,6 +70,9 @@ dependencies:
   # já está no tree via image_picker/file_picker, sem custo de bundle.
   cross_file: ^0.3.5+4
   app_links: ^7.0.0
+  # Microfone do chat. Fica na 6.x: a 7 exige Flutter 3.44.
+  record: ^6.2.1
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:

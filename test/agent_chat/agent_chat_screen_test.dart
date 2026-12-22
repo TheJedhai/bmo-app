@@ -84,6 +84,7 @@ void main() {
     expect(find.text('fala com o BMO...'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).last, 'apaga');
+    await tester.pump(); // campo com texto: o microfone vira enviar
     await tester.tap(find.byIcon(Icons.arrow_upward));
     await tester.pump();
 

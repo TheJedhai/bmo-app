@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/bmo_theme.dart';
+import '../providers/voice_input_provider.dart';
+import 'voice_input_bar.dart';
 
 /// Composer do chat v2: mesma base do chat v1, mais `enabled` (histórico
-/// carregando) e `hintText`.
-class AgentInput extends StatefulWidget {
+/// carregando), `hintText` e a fala.
+///
+/// Campo vazio mostra o microfone; com texto, o enviar.
+class AgentInput extends ConsumerStatefulWidget {
   final bool isStreaming;
   final bool enabled;
   final String hintText;
@@ -15,6 +20,10 @@ class AgentInput extends StatefulWidget {
   /// Texto devolvido pelo notifier (envio que falhou); preenche o campo.
   final String? draft;
 
+  /// Conversa aberta. Se ela muda enquanto o áudio vira texto, o texto fica no
+  /// campo em vez de ir para a conversa errada.
+  final Object? conversationKey;
+
   const AgentInput({
     super.key,
     required this.isStreaming,
@@ -23,13 +32,14 @@ class AgentInput extends StatefulWidget {
     this.enabled = true,
     this.hintText = 'fala com o BMO...',
     this.draft,
+    this.conversationKey,
   });
 
   @override
-  State<AgentInput> createState() => _AgentInputState();
+  ConsumerState<AgentInput> createState() => _AgentInputState();
 }
 
-class _AgentInputState extends State<AgentInput> {
+class _AgentInputState extends ConsumerState<AgentInput> {
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
 
@@ -59,6 +69,36 @@ class _AgentInputState extends State<AgentInput> {
     _focusNode.requestFocus();
   }
 
+  /// Destino do texto falado, preso à conversa em que a fala começou.
+  VoiceTextCallback _voiceTarget() {
+    final conversation = widget.conversationKey;
+    return (text, {required complete}) {
+      if (!mounted) return;
+      final send = complete &&
+          widget.enabled &&
+          !widget.isStreaming &&
+          conversation == widget.conversationKey &&
+          _controller.text.trim().isEmpty;
+      if (send) {
+        widget.onSend(text);
+        return;
+      }
+      final before = _controller.text.trimRight();
+      _controller.text = before.isEmpty ? text : '$before $text';
+      _controller.selection =
+          TextSelection.collapsed(offset: _controller.text.length);
+    };
+  }
+
+  void _startVoice() {
+    if (widget.isStreaming || !widget.enabled) return;
+    _focusNode.unfocus();
+    ref.read(voiceInputProvider.notifier).start(_voiceTarget());
+  }
+
+  void _retryVoice() =>
+      ref.read(voiceInputProvider.notifier).retry(_voiceTarget());
+
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     if (event.logicalKey != LogicalKeyboardKey.enter) {
@@ -74,12 +114,19 @@ class _AgentInputState extends State<AgentInput> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final disabled = widget.isStreaming || !widget.enabled;
+    final phase = ref.watch(voiceInputProvider.select((voice) => voice.phase));
+    final (error, canRetry) = ref.watch(
+      voiceInputProvider.select((voice) => (voice.error, voice.canRetry)),
+    );
+    final speaking = phase != VoiceInputPhase.idle;
 
-    return Row(
+    final row = Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(
-          child: ConstrainedBox(
+          child: speaking
+              ? const VoiceInputBar()
+              : ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 140),
             child: Focus(
               onKeyEvent: _onKey,
@@ -129,39 +176,65 @@ class _AgentInputState extends State<AgentInput> {
           ),
         ),
         const SizedBox(width: 8),
-        _ActionButton(
-          isStreaming: widget.isStreaming,
-          enabled: widget.enabled,
-          onSend: _handleSend,
-          onCancel: widget.onCancel,
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _controller,
+          builder: (context, value, _) => speaking
+              ? _ActionButton.send(
+                  onPressed: phase == VoiceInputPhase.recording
+                      ? ref.read(voiceInputProvider.notifier).finish
+                      : null,
+                )
+              : widget.isStreaming
+                  ? _ActionButton.stop(onPressed: widget.onCancel)
+                  : value.text.trim().isEmpty
+                      ? _ActionButton.speak(
+                          onPressed: widget.enabled ? _startVoice : null,
+                        )
+                      : _ActionButton.send(
+                          onPressed: widget.enabled ? _handleSend : null,
+                        ),
         ),
+      ],
+    );
+    if (error == null) return row;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        VoiceErrorStrip(
+          message: error,
+          onRetry: canRetry && !disabled ? _retryVoice : null,
+          onDismiss: ref.read(voiceInputProvider.notifier).cancel,
+        ),
+        row,
       ],
     );
   }
 }
 
 class _ActionButton extends StatelessWidget {
-  final bool isStreaming;
-  final bool enabled;
-  final VoidCallback onSend;
-  final VoidCallback onCancel;
+  final IconData icon;
+  final String tooltip;
+  final Color color;
+  final VoidCallback? onPressed;
 
-  const _ActionButton({
-    required this.isStreaming,
-    required this.enabled,
-    required this.onSend,
-    required this.onCancel,
-  });
+  const _ActionButton.send({required this.onPressed})
+      : icon = Icons.arrow_upward,
+        tooltip = 'enviar',
+        color = BmoColors.accentGreen;
+
+  const _ActionButton.speak({required this.onPressed})
+      : icon = Icons.mic,
+        tooltip = 'falar',
+        color = BmoColors.accentGreen;
+
+  const _ActionButton.stop({required this.onPressed})
+      : icon = Icons.stop,
+        tooltip = 'parar',
+        color = BmoColors.accentYellow;
 
   @override
   Widget build(BuildContext context) {
-    final active = isStreaming || enabled;
-    final color = isStreaming
-        ? BmoColors.accentYellow
-        : (enabled ? BmoColors.accentGreen : BmoColors.textMuted);
-    final icon = isStreaming ? Icons.stop : Icons.arrow_upward;
-    final tooltip = isStreaming ? 'parar' : 'enviar';
-
+    final color = onPressed == null ? BmoColors.textMuted : this.color;
     return Container(
       decoration: BoxDecoration(
         color: color,
@@ -174,7 +247,7 @@ class _ActionButton extends StatelessWidget {
       child: IconButton(
         tooltip: tooltip,
         icon: Icon(icon, color: const Color(0xFF0F1115)),
-        onPressed: active ? (isStreaming ? onCancel : onSend) : null,
+        onPressed: onPressed,
       ),
     );
   }

@@ -206,6 +206,7 @@ class _AgentChatBody extends ConsumerWidget {
             isStreaming: streaming,
             enabled: !streaming && !state.loadingHistory,
             draft: state.restoreDraft,
+            conversationKey: ref.watch(selectedAgentSessionProvider(projectId)),
             onSend: notifier.send,
             onCancel: notifier.cancel,
           ),
