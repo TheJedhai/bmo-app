@@ -99,7 +99,6 @@ class _ConfigContentState extends ConsumerState<_ConfigContent> {
     'coding': 'Coding',
     'email': 'E-mail',
     'health': 'Saúde',
-    'spend': 'Gastos',
     'held': 'Seguradas',
   };
 
