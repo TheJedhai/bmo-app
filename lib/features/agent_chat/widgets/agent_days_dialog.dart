@@ -101,7 +101,12 @@ bool _matchesQuery(AgentSession session, String query, DateTime today) {
   if (normalized.isEmpty) return true;
   final words = normalized.split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
   final tokens = _searchTokens(session, today);
-  return words.every((word) => tokens.any((token) => token == word));
+  // Número casa exato ("1" não traz 10 a 19); mês, dia da semana, Hoje e
+  // Ontem casam pelo começo da palavra ("nov" acha Novembro).
+  bool match(String word) => RegExp(r'\d').hasMatch(word)
+      ? tokens.any((token) => token == word)
+      : tokens.any((token) => token.startsWith(word));
+  return words.every(match);
 }
 
 /// Janela "Conversas dos dias": todos os dias em lista preguiçosa, agrupados

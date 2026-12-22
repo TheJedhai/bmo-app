@@ -259,6 +259,50 @@ void main() {
     expect(find.text('nenhum dia encontrado'), findsOneWidget);
   });
 
+  testWidgets('busca casa mês/dia da semana pelo prefixo e número exato', (
+    tester,
+  ) async {
+    client.daily = [
+      _daily('D15', DateTime(2026, 12, 15)),
+      _daily('D08', DateTime(2026, 12, 8)),
+      _daily('D20', DateTime(2026, 11, 20)),
+      _daily('D01', DateTime(2026, 1, 1)),
+      _daily('D10', DateTime(2026, 1, 10)),
+      _daily('D19', DateTime(2026, 1, 19)),
+    ];
+    await _openDialog(tester, container);
+
+    Future<void> search(String query) async {
+      await tester.enterText(
+        find.descendant(of: _dialog(), matching: find.byType(TextField)),
+        query,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await search('nov');
+    expect(find.text('Sexta, 20'), findsOneWidget);
+    expect(find.text('Terça, 15'), findsNothing);
+
+    await search('ter');
+    expect(find.text('Terça, 15'), findsOneWidget);
+    expect(find.text('Terça, 8'), findsOneWidget);
+    expect(find.text('Quinta, 1'), findsNothing);
+
+    await search('15');
+    expect(find.text('Terça, 15'), findsOneWidget);
+    expect(find.text('Terça, 8'), findsNothing);
+
+    await search('15/12');
+    expect(find.text('Terça, 15'), findsOneWidget);
+    expect(find.text('Sexta, 20'), findsNothing);
+
+    await search('1');
+    expect(find.text('Quinta, 1'), findsOneWidget);
+    expect(find.text('Sábado, 10'), findsNothing);
+    expect(find.text('Segunda, 19'), findsNothing);
+  });
+
   testWidgets('Hoje e Ontem seguem a virada e o ponto só aparece em Hoje', (
     tester,
   ) async {
@@ -281,6 +325,22 @@ void main() {
       ),
       findsOneWidget,
     );
+
+    Future<void> search(String query) async {
+      await tester.enterText(
+        find.descendant(of: _dialog(), matching: find.byType(TextField)),
+        query,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await search('hoj');
+    expect(find.text('Hoje'), findsOneWidget);
+    expect(find.text('Ontem'), findsNothing);
+
+    await search('ont');
+    expect(find.text('Hoje'), findsNothing);
+    expect(find.text('Ontem'), findsOneWidget);
   });
 
   testWidgets('barra mostra ponto só no dia de hoje; normal não muda', (
