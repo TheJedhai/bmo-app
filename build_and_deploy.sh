@@ -13,6 +13,9 @@ cd "$REPO"
 echo "==> garantindo symlinks de artefatos (fora do iCloud)"
 "$REPO/dev/relink.sh"
 
+# O Flutter não refaz a lista de plugins web quando entra um novo.
+rm -rf "$REPO/.dart_tool/flutter_build"
+
 echo "==> flutter build web"
 flutter build web --release \
   --dart-define=BMO_SERVER_URL="$BMO_SERVER_URL"
