@@ -75,4 +75,11 @@ final canteirosProvider = Provider<AsyncValue<List<Canteiro>>>((ref) {
 Future<void> concluirMissao(WidgetRef ref, int taskId) async {
   await ref.read(tasksProvider(kFiltroPendentes).notifier).complete(taskId);
   ref.invalidate(tasksProvider(kFiltroFeitas));
+  // Espera a lista de feitas voltar, para a flor não sumir e reaparecer
+  // em outro canteiro no meio do caminho.
+  try {
+    await ref.read(tasksProvider(kFiltroFeitas).future);
+  } catch (_) {
+    // Sem a lista de feitas o jardim mostra só as pendentes; não é erro.
+  }
 }
