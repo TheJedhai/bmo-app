@@ -1,0 +1,250 @@
+import 'dart:math' as math;
+
+import 'pixel_grid.dart';
+import 'sprites.dart';
+
+/// O que o BMO está fazendo com a voz agora.
+enum VozEstado { quieto, ouvindo, falando }
+
+/// Uma flor que acabou de abrir: qual canteiro e em que quadro.
+class FlorAbrindo {
+  const FlorAbrindo(this.canteiro, this.quadro);
+  final int canteiro;
+  final int quadro;
+}
+
+/// Medidas de cada versão da cena (iPhone e computador), tiradas do quadro.
+class LayoutCena {
+  const LayoutCena({
+    required this.w,
+    required this.h,
+    required this.olhosX,
+    required this.olhoY,
+    required this.olhoRx,
+    required this.olhoRy,
+    required this.bochechas,
+    required this.plantasX,
+    required this.bichosX,
+    required this.estrelas,
+    required this.chaoAltura,
+    required this.chaoPorFlor,
+    required this.ondaDivisor,
+    this.computador = false,
+  });
+
+  final int w;
+  final int h;
+  final List<int> olhosX;
+  final int olhoY;
+  final int olhoRx;
+  final int olhoRy;
+  final List<List<int>> bochechas;
+  final List<int> plantasX;
+  final List<int> bichosX;
+  final List<List<int>> estrelas;
+  final double chaoAltura;
+  final double chaoPorFlor;
+  final double ondaDivisor;
+  final bool computador;
+
+  static const iphone = LayoutCena(
+    w: 90,
+    h: 74,
+    olhosX: [27, 62],
+    olhoY: 24,
+    olhoRx: 7,
+    olhoRy: 8,
+    bochechas: [[13, 32], [70, 32]],
+    plantasX: [8, 31, 58, 81],
+    bichosX: [15, 39, 66],
+    estrelas: [[8, 22], [44, 7], [73, 18], [84, 28], [5, 36], [66, 10], [44, 27], [51, 37]],
+    chaoAltura: 6,
+    chaoPorFlor: 2.2,
+    ondaDivisor: 4.6,
+  );
+
+  static const computadorLargo = LayoutCena(
+    w: 230,
+    h: 76,
+    olhosX: [93, 137],
+    olhoY: 21,
+    olhoRx: 8,
+    olhoRy: 10,
+    bochechas: [[75, 32], [148, 32]],
+    plantasX: [38, 92, 126, 176],
+    bichosX: [45, 101, 133],
+    estrelas: [[8, 30], [22, 38], [44, 26], [73, 9], [60, 33], [66, 17], [78, 40], [112, 6], [118, 24], [150, 12], [160, 34], [172, 20], [186, 8], [200, 26], [214, 34], [52, 12], [140, 44]],
+    chaoAltura: 6,
+    chaoPorFlor: 2,
+    ondaDivisor: 7,
+    computador: true,
+  );
+
+  /// Lugares do jardim no computador: sprite e posição x na cena.
+  static const lugares = <String, int>{
+    'noticias': 13,
+    'galeria': 65,
+    'coding': 150,
+    'casa': 183,
+    'cofre': 209,
+  };
+}
+
+/// Monta um quadro da cena: céu, olhos, bochechas, chão-sorriso, bichos e
+/// as flores dos hábitos de hoje.
+///
+/// [feitas] tem uma posição por canteiro (até 4); um canteiro sem hábito
+/// fica sem planta. Mesma lógica do `cena()` do desenho.
+PixelGrid montarCena({
+  required LayoutCena layout,
+  required int quadro,
+  required List<bool> feitas,
+  FlorAbrindo? abrindo,
+  VozEstado voz = VozEstado.quieto,
+  bool semMovimento = false,
+  bool salaAcesa = true,
+}) {
+  final f = quadro;
+  final buf = PixelGrid(layout.w, layout.h);
+  final n = feitas.where((x) => x).length;
+  final forca = voz == VozEstado.quieto || semMovimento
+      ? 0.0
+      : voz == VozEstado.falando
+          ? 3.2 + 1.3 * math.sin(f * 1.1)
+          : 1.2;
+  final meio = (layout.w - 1) / 2;
+
+  int chao(int x) {
+    final u = (x - meio) / meio;
+    final v = math.max(0.0, 1 - u * u);
+    return (50 +
+            (layout.chaoAltura + n * layout.chaoPorFlor) * v +
+            forca * math.sqrt(v) * math.sin(x / layout.ondaDivisor - f * .9))
+        .round();
+  }
+
+  // Estrelas piscando.
+  for (var k = 0; k < layout.estrelas.length; k++) {
+    final e = layout.estrelas[k];
+    if ((f + k * 5) % 22 > 2) buf.set(e[0], e[1], k % 3 != 0 ? 'm' : 'y');
+  }
+
+  // Chão: a linha clara é o sorriso.
+  for (var x = 0; x < layout.w; x++) {
+    final g = chao(x);
+    final fim = [
+      g + 2,
+      chao(math.max(0, x - 1)),
+      chao(math.min(layout.w - 1, x + 1)),
+    ].reduce(math.max);
+    for (var y = g; y < layout.h; y++) {
+      buf.set(x, y, y < fim ? 'w' : 'n');
+    }
+  }
+
+  final idade = abrindo == null ? 99 : f - abrindo.quadro;
+  final alegre = idade < 12;
+  final modo = alegre || (voz == VozEstado.falando && f % 14 > 9)
+      ? _Olho.feliz
+      : (f % 34 < 1 && f > 3 ? _Olho.piscando : _Olho.aberto);
+  final atento = abrindo != null && idade < 26;
+  final olha = voz != VozEstado.quieto
+      ? 0
+      : atento
+          ? const [-2, -1, 1, 2][math.min(3, math.max(0, abrindo!.canteiro))]
+          : const [0, 0, 1, 1, 0, -1, -1, 0][(f >> 4) % 8];
+  final desce = voz == VozEstado.ouvindo ? -2 : (atento ? 2 : 0);
+  for (final ox in layout.olhosX) {
+    _olho(buf, ox, layout.olhoY, layout.olhoRx, layout.olhoRy, modo, olha,
+        desce);
+  }
+
+  if (layout.computador) buf.stamp(kLua, 192, 14);
+  for (final b in layout.bochechas) {
+    buf.stamp(kBochecha, b[0], b[1]);
+  }
+
+  const nomesBichos = ['gato', 'cao1', 'cao2'];
+  for (var k = 0; k < layout.bichosX.length; k++) {
+    final sp = kBichos[nomesBichos[k]]!;
+    final bx = layout.bichosX[k];
+    final pulo = alegre && (idade + k) % 4 < 2 ? 2 : 0;
+    buf.stamp(sp, bx, math.max(chao(bx + 2), chao(bx + 8)) - sp.length - pulo + 1);
+  }
+
+  if (layout.computador) {
+    const minis = [[4, 0], [30, 2], [57, 3], [84, 1], [116, 0], [120, 2], [146, 1], [168, 3], [224, 0]];
+    for (final m in minis) {
+      final sp = kMini[m[1]];
+      buf.stamp(sp, m[0], chao(m[0] + 1) - sp.length + 1);
+    }
+    // A janela acesa da casinha acompanha a luz da sala.
+    final casa = kCasa
+        .map((l) => l.replaceAll('j', salaAcesa ? 'y' : 'r'))
+        .toList();
+    buf.stamp(casa, 183, chao(188) - casa.length + 1);
+    for (final l in [
+      [kCorreio, 13],
+      [kCavalete, 65],
+      [kComputador, 150],
+      [kBau, 209],
+    ]) {
+      final sp = l[0] as List<String>;
+      final x = l[1] as int;
+      buf.stamp(sp, x, chao(x + 7) - sp.length + 1);
+    }
+  }
+
+  for (var i = 0; i < feitas.length && i < layout.plantasX.length; i++) {
+    final nome = kOrdemFlores[i];
+    final px = layout.plantasX[i];
+    final abre = feitas[i] && !(abrindo?.canteiro == i && idade < 3);
+    final sp = kFlores[abre ? nome : '${nome}B']!;
+    final x = px - (sp[0].length >> 1);
+    final y = chao(px) - sp.length + 1;
+    final vento = !semMovimento && (f + i * 7) % 20 < 6 ? 1 : 0;
+    final topo = nome == 'cacto' ? 0 : 8;
+    buf.stamp(sp.sublist(0, topo), x + vento, y);
+    buf.stamp(sp.sublist(topo), x, y + topo);
+    if (abrindo?.canteiro == i && idade < 10) {
+      final r = 3 + idade;
+      final pontos = [[-r, 0], [r, 0], [0, -r], [-r, -r], [r, -r], [-r, r >> 1], [r, r >> 1]];
+      for (var k = 0; k < pontos.length; k++) {
+        buf.set(px + pontos[k][0], y + 5 + pontos[k][1],
+            const ['w', 'y', 'p'][(k + idade) % 3]);
+      }
+    }
+  }
+  return buf;
+}
+
+enum _Olho { aberto, feliz, piscando }
+
+void _olho(PixelGrid buf, int cx, int cy, int rx, int ry, _Olho modo, int olha,
+    int desce) {
+  for (var y = -ry; y <= ry; y++) {
+    for (var x = -rx; x <= rx; x++) {
+      final d = math.pow(x.abs() / (rx + .4), 2.5) +
+          math.pow(y.abs() / (ry + .4), 2.5);
+      final pinta = switch (modo) {
+        _Olho.aberto => d <= 1,
+        _Olho.feliz => d <= 1 && d > .3 && y < 0,
+        _Olho.piscando => y.abs() < 1.1,
+      };
+      if (pinta) buf.set(cx + x, cy + y, 'w');
+    }
+  }
+  if (modo != _Olho.aberto) return;
+  final a = (rx * .56).round();
+  final b = (ry * .6).round();
+  for (var y = -b; y <= b; y++) {
+    for (var x = -a; x <= a; x++) {
+      if (math.pow(x.abs() / (a + .3), 2.5) + math.pow(y.abs() / (b + .3), 2.5) <=
+          1) {
+        buf.set(cx + x + olha, cy + y + desce, 'x');
+      }
+    }
+  }
+  buf.stamp(const ['ww', 'ww'], cx + olha + 1, cy + desce - b + 2);
+  buf.stamp(const ['w'], cx + olha - 2, cy + desce + b - 2);
+}

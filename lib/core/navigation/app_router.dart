@@ -14,6 +14,7 @@ import '../../features/coding/presentation/coding_project_settings_screen.dart';
 import '../../features/coding/presentation/coding_run_screen.dart';
 import '../../features/coding/presentation/coding_task_screen.dart';
 import '../../features/coding/presentation/coding_screen.dart';
+import '../../features/telinha/telinha_home_screen.dart';
 import '../../features/vault/presentation/vault_screen.dart';
 import '../events/events_provider.dart';
 import '../identity/identity_provider.dart';
@@ -22,6 +23,19 @@ import '../theme/bmo_theme.dart';
 import '../widgets/bmo_frame.dart';
 import '../widgets/bmo_nav_bar.dart';
 import '../widgets/bmo_top_bar.dart';
+
+// ---------------------------------------------------------------------------
+// Home Pixel (rework visual)
+// ---------------------------------------------------------------------------
+
+/// Com `--dart-define=HOME_PIXEL=true` a raiz abre a Home Pixel no lugar da
+/// dashboard. Sem a flag ela fica só em `/telinha`, para comparar as duas.
+const bool kHomePixel = bool.fromEnvironment('HOME_PIXEL');
+
+/// A Home Pixel desenha o próprio corpo do aparelho, então fica fora da
+/// moldura verde do [BmoFrame].
+bool isTelinhaLocation(String location) =>
+    location == '/telinha' || (kHomePixel && location == '/');
 
 // ---------------------------------------------------------------------------
 // Navigator keys
@@ -86,6 +100,7 @@ class _AppShell extends ConsumerWidget {
         if (user == null) {
           return const BmoFrame(child: ProfileSelector());
         }
+        if (isTelinhaLocation(currentLocation)) return child;
         final isDashboard = currentLocation == '/';
         final isMobile = MediaQuery.of(context).size.width < kMobileBreakpoint;
 
@@ -164,7 +179,8 @@ String? redirectLegacyFinances(BuildContext context, GoRouterState state) {
 /// mesma tabela de rotas, sem o shell/identidade.
 ///
 /// ```
-/// /                      DashboardScreen
+/// /                      DashboardScreen (ou TelinhaHomeScreen com HOME_PIXEL)
+/// /telinha               TelinhaHomeScreen — Home Pixel em teste
 /// /chat                  AgentChatScreen — só chat principal
 /// /missoes               MissionsScreen
 /// /casa                  HomeDevicesScreen
@@ -184,7 +200,14 @@ final List<RouteBase> appRoutes = [
     path: '/',
     pageBuilder: (context, state) => NoTransitionPage<void>(
       key: state.pageKey,
-      child: const DashboardScreen(),
+      child: kHomePixel ? const TelinhaHomeScreen() : const DashboardScreen(),
+    ),
+  ),
+  GoRoute(
+    path: '/telinha',
+    pageBuilder: (context, state) => NoTransitionPage<void>(
+      key: state.pageKey,
+      child: const TelinhaHomeScreen(),
     ),
   ),
   GoRoute(

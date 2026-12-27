@@ -113,3 +113,10 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-Variable.ttf
+    # Home Pixel (rework visual, em teste na rota /telinha)
+    - family: Jersey15
+      fonts:
+        - asset: assets/fonts/telinha/Jersey15-Regular.ttf
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/telinha/Figtree-Variable.ttf

@@ -1,0 +1,78 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../missions/data/missions_providers.dart';
+import '../missions/data/models/task.dart';
+
+/// Filtros das missões que a Home Pixel lê.
+///
+/// O pendente é o mesmo do card de Missões da dashboard, então os dois
+/// compartilham a mesma busca e o mesmo cache.
+const TasksFilter kFiltroPendentes = (
+  status: 'pending',
+  folderId: null,
+  parentId: 0,
+  includeSubtasks: true,
+);
+
+const TasksFilter kFiltroFeitas = (
+  status: 'done',
+  folderId: null,
+  parentId: 0,
+  includeSubtasks: false,
+);
+
+/// Um canteiro do jardim: a missão de hoje e se já foi feita.
+class Canteiro {
+  const Canteiro({required this.task, required this.feita});
+  final Task task;
+  final bool feita;
+}
+
+bool _ehHoje(DateTime d) {
+  final agora = DateTime.now();
+  final l = d.toLocal();
+  return l.year == agora.year && l.month == agora.month && l.day == agora.day;
+}
+
+bool _venceAteHoje(Task t) {
+  if (t.dueDate == null) return true;
+  final agora = DateTime.now();
+  final hoje = DateTime(agora.year, agora.month, agora.day);
+  final dia = DateTime(t.dueDate!.year, t.dueDate!.month, t.dueDate!.day);
+  return !dia.isAfter(hoje);
+}
+
+/// Até 4 canteiros: as missões de hoje, feitas ou não.
+///
+/// Pendentes vêm do mesmo recorte do card de Missões (pasta padrão + o que
+/// vence hoje ou já venceu), sem as que só vencem depois de hoje (a próxima
+/// ocorrência de uma recorrente, por exemplo). Feitas são as concluídas hoje.
+/// Ordem por id, para cada missão ficar sempre no mesmo canteiro quando muda
+/// de pendente para feita.
+final canteirosProvider = Provider<AsyncValue<List<Canteiro>>>((ref) {
+  final pendentesAsync = ref.watch(dashboardMissionsProvider);
+  final feitasAsync = ref.watch(tasksProvider(kFiltroFeitas));
+
+  if (pendentesAsync is AsyncLoading) return const AsyncLoading();
+  if (pendentesAsync.hasError) {
+    return AsyncError(pendentesAsync.error!, pendentesAsync.stackTrace!);
+  }
+
+  final pendentes = (pendentesAsync.value ?? const <Task>[])
+      .where(_venceAteHoje)
+      .map((t) => Canteiro(task: t, feita: false));
+  // As feitas são um extra: se falharem, o jardim mostra só as pendentes.
+  final feitas = (feitasAsync.valueOrNull ?? const <Task>[])
+      .where((t) => t.completedAt != null && _ehHoje(t.completedAt!))
+      .map((t) => Canteiro(task: t, feita: true));
+
+  final todos = [...feitas, ...pendentes]
+    ..sort((a, b) => a.task.id.compareTo(b.task.id));
+  return AsyncData(todos.take(4).toList());
+});
+
+/// Conclui a missão e atualiza as duas listas.
+Future<void> concluirMissao(WidgetRef ref, int taskId) async {
+  await ref.read(tasksProvider(kFiltroPendentes).notifier).complete(taskId);
+  ref.invalidate(tasksProvider(kFiltroFeitas));
+}
