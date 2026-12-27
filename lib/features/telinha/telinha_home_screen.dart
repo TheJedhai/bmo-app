@@ -358,7 +358,7 @@ class _Iphone extends StatelessWidget {
                 _Tecla(rotulo: 'Missões', icone: kIcones['missoes']!, aoTocar: () => ir('/missoes')),
                 _Tecla(rotulo: 'Falar', icone: kIcones['mic']!, grande: true, aoTocar: () => ir('/chat')),
                 _Tecla(rotulo: 'Chat', icone: kIcones['chat']!, aoTocar: () => ir('/chat')),
-                _Tecla(rotulo: 'Agenda', icone: kIcones['cal']!, aoTocar: () => ir('/calendario')),
+                _Tecla(rotulo: 'Calendário', icone: kIcones['cal']!, aoTocar: () => ir('/calendario')),
               ],
             ),
           ),

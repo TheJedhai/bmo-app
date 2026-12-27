@@ -36,7 +36,7 @@ const kMini = [
 const kCorreio = ['............oo', '..yyyyyyy...oo', '.yyyyyyyyy..o.', 'yyyyyyyyyyy.o.', 'yywwwwwyyyyoo.', 'yywxxxwyyyy...', 'yywwwwwyyyy...', 'yyyyyyyyyyy...', 'kkkkkkkkkkk...', '....kkk.......', '....kkk.......', '....kkk.......', '....kkk.......'];
 const kCavalete = ['.......k.......', '.kkkkkkkkkkkkk.', '.kbbbbbbbbbbbk.', '.kbbbbbbbyybbk.', '.kbbbbbbbyybbk.', '.kbbbgbbbbbbbk.', '.kbbgggbbbgbbk.', '.kbgggggbgggbk.', '.kgggggggggggk.', '.kkkkkkkkkkkkk.', '....k..k..k....', '...k...k...k...', '..k....k....k..'];
 const kComputador = ['.vvvvvvvvvvvvv.', 'vvvvvvvvvvvvvvv', 'vvxxxxxxxxxxxvv', 'vvxgxxxxxxxxxvv', 'vvxxgxxxxxxxxvv', 'vvxgxxgggxxxxvv', 'vvxxxxxxxxxxxvv', 'vvvvvvvvvvvvvvv', '.vvvvvvvvvvvvv.', '.....mmmmm.....', '..ccccccccccc..', '.cccccccccccccc'];
-const kBau = ['..kkkkkkkkkkk..', '.kttttttttttttk', 'kttttttttttttkk', 'ktttttyyytttttk', 'kkkkkkyxykkkkkk', 'ktttttyxytttttk', 'ktttttyyytttttk', 'ktttttttttttttk', 'ktttttttttttttk', 'ktttttttttttttk', 'kkkkkkkkkkkkkkk'];
+const kBau = ['..kkkkkkkkkkk..', '.ktttttttttttk.', 'ktttttttttttttk', 'ktttttyyytttttk', 'kkkkkkyxykkkkkk', 'ktttttyxytttttk', 'ktttttyyytttttk', 'ktttttttttttttk', 'ktttttttttttttk', 'ktttttttttttttk', 'kkkkkkkkkkkkkkk'];
 
 /// Ícones de pixel (`#` = pintado).
 const kIcones = <String, List<String>>{
