@@ -17,6 +17,7 @@ import '../../features/coding/presentation/coding_screen.dart';
 import '../../features/telinha/telinha_home_screen.dart';
 import '../../features/telinha/telas/pixel_calendario_screen.dart';
 import '../../features/telinha/telas/pixel_casa_screen.dart';
+import '../../features/telinha/telas/pixel_coding_screen.dart';
 import '../../features/telinha/telas/pixel_galeria_screen.dart';
 import '../../features/telinha/telas/pixel_missoes_screen.dart';
 import '../../features/telinha/telas/pixel_noticias_screen.dart';
@@ -276,7 +277,8 @@ final List<RouteBase> appRoutes = [
   GoRoute(
     path: '/coding',
     pageBuilder: (context, state) =>
-        _buildFeaturePage(const CodingScreen(), state),
+        _buildFeaturePage(
+            kHomePixel ? const PixelCodingScreen() : const CodingScreen(), state),
   ),
   // Antes de `/coding/:projectId` para o segmento "runs" nunca ser lido
   // como id de projeto.

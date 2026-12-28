@@ -148,7 +148,7 @@ class PixelChassis extends ConsumerWidget {
 
 /// Telas que já foram refeitas igual ao quadro e desenham o próprio topo
 /// (olhos, nome e sorriso). As outras ganham o topo simples daqui.
-const kRotasPixel = <String>{'/missoes', '/calendario', '/noticias', '/casa', '/cofre', '/galeria'};
+const kRotasPixel = <String>{'/missoes', '/calendario', '/noticias', '/casa', '/cofre', '/galeria', '/coding'};
 
 bool pixelTemTopoProprio(String location) => kRotasPixel.contains(location);
 
