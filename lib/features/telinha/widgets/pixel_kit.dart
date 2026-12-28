@@ -186,8 +186,8 @@ class _PixelCabecalhoState extends ConsumerState<PixelCabecalho> {
       _timer?.cancel();
       _timer = null;
     } else {
-      _timer ??= Timer.periodic(const Duration(milliseconds: 160), (_) {
-        if (mounted) setState(() => _f++);
+      _timer ??= Timer.periodic(const Duration(milliseconds: JardimVivo.quadroMs), (_) {
+        if (mounted) setState(() => _f++);  // _f conta ticks de 100 ms
       });
     }
   }
@@ -224,7 +224,7 @@ class _PixelCabecalhoState extends ConsumerState<PixelCabecalho> {
       final faixa = montarFaixa(
         w: w,
         h: h,
-        quadro: _f,
+        quadro: _f * JardimVivo.quadroMs ~/ 160,
         feitas: feitas,
         bichos: JardimVivo.instancia.naCena(),
         ceu: momentoDoCeu(agora),
@@ -255,7 +255,7 @@ class _PixelCabecalhoState extends ConsumerState<PixelCabecalho> {
               width: olhoW,
               height: olhoW / 2,
               child: ExcludeSemantics(
-                child: CustomPaint(painter: PixelGridPainter(grid: olhos(_f), palette: kKitPalette, version: _f)),
+                child: CustomPaint(painter: PixelGridPainter(grid: olhos(_f * JardimVivo.quadroMs ~/ 160), palette: kKitPalette, version: _f)),
               ),
             ),
             Positioned(

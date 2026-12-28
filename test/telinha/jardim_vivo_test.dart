@@ -7,20 +7,46 @@ void main() {
     final jardim = JardimVivo.instancia;
     expect(jardim.bichos.map((b) => b.nome), ['Balder', 'Zuko', 'Bartolomeu', 'Nyako']);
     for (final b in jardim.bichos) {
+      final largura = larguraDo(b);
       for (final acao in AcaoBicho.values) {
         for (final dir in const [1, -1]) {
           for (var passo = 0; passo < 8; passo++) {
             b
               ..acao = acao
               ..dir = dir
-              ..passo = passo;
-            final d = desenhoDo(b);
+              ..passo = passo
+              ..idade = passo * 7;
+            final d = desenhoDo(b, celula: passo);
             expect(d, isNotEmpty);
-            expect(d.map((l) => l.length).toSet().length, 1, reason: '${b.nome} $acao');
+            expect(d.map((l) => l.length).toSet(), {largura}, reason: '${b.nome} $acao');
           }
         }
       }
     }
+  });
+
+  test('andando, o quadro muda a cada célula e repete a cada 4', () {
+    final b = JardimVivo.instancia.bichos.first
+      ..acao = AcaoBicho.andando
+      ..dir = 1;
+    final quadros = [for (var c = 0; c < 8; c++) quadroDo(b, celula: c)];
+    expect(quadros.sublist(0, 4).toSet().length, 4);
+    expect(quadros.sublist(4), quadros.sublist(0, 4));
+  });
+
+  test('o jardim vive sem quebrar por muito tempo', () {
+    final jardim = JardimVivo.instancia;
+    final vistas = <AcaoBicho>{};
+    for (var i = 0; i < 3000; i++) {
+      jardim.avancar(1);
+      for (final b in jardim.bichos) {
+        expect(b.x, inInclusiveRange(JardimVivo.minX, JardimVivo.maxX));
+        desenhoDo(b, celula: i);
+        vistas.add(b.acao);
+      }
+    }
+    // Em 5 minutos de jardim aparecem andar, cheirar e lamber.
+    expect(vistas, containsAll([AcaoBicho.andando, AcaoBicho.cheirando, AcaoBicho.lambendo, AcaoBicho.frente]));
   });
 
   test('a cena larga cabe em qualquer largura e põe a casa no canto', () {

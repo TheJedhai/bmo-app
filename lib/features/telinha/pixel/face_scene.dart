@@ -318,10 +318,11 @@ PixelGrid montarCena({
 /// Carimba os bichos vivos em cima do chão, cada um no seu x (0 a 1).
 void _carimbarBichos(PixelGrid buf, List<BichoNaCena> bichos, int w, int Function(int) chao) {
   for (final b in bichos) {
-    final largura = b.desenho.fold<int>(0, (m, l) => math.max(m, l.length));
+    final largura = b.largura;
     final x = (b.x * (w - largura)).round();
-    final pe = math.max(chao(x + 2), chao(x + largura - 3));
-    buf.stamp(b.desenho, x, pe - b.desenho.length + 1);
+    final desenho = b.desenhoEm(x); // o quadro do trote vem da célula
+    final pe = math.max(chao(x + 4), chao(x + largura - 5));
+    buf.stamp(desenho, x, pe - desenho.length + 1);
   }
 }
 

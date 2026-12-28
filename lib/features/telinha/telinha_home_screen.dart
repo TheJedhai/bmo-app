@@ -43,6 +43,7 @@ class TelinhaHomeScreen extends ConsumerStatefulWidget {
 class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
   Timer? _timer;
   int _quadro = 0;
+  int _ticks = 0;
   FlorAbrindo? _abrindo;
   final Set<int> _concluindo = {};
   bool _semMovimento = false;
@@ -57,8 +58,12 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
       _timer?.cancel();
       _timer = semMovimento
           ? null
-          : Timer.periodic(const Duration(milliseconds: 160), (_) {
-              if (mounted) setState(() => _quadro++);
+          : Timer.periodic(const Duration(milliseconds: JardimVivo.quadroMs), (_) {
+              if (!mounted) return;
+              // Os bichos andam a 10 quadros por segundo; o resto da cena
+              // (flores, olhos) segue no ritmo de antes, um quadro a cada 160 ms.
+              _ticks++;
+              setState(() => _quadro = _ticks * JardimVivo.quadroMs ~/ 160);
             });
     }
   }
