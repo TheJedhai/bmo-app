@@ -7,11 +7,18 @@ import 'package:bmo_app/features/memories/presentation/memories_modal.dart';
 import '../../../core/theme/bmo_theme.dart';
 import '../../../core/widgets/bmo_back_button.dart';
 import '../../../core/widgets/bmo_frame.dart';
+import '../data/agent_message.dart';
 import '../data/agent_session.dart';
 import '../providers/agent_chat_providers.dart';
 import 'agent_input.dart';
 import 'agent_message_list.dart';
 import 'agent_session_list.dart';
+import '../../telinha/widgets/pixel_kit.dart';
+
+/// Com `--dart-define=HOME_PIXEL=true` o Chat usa o desenho Pixel do quadro
+/// "Chat": topo com olhos, a conversa atual num botão que abre a lista de
+/// conversas, Memórias ao lado e a caixa de escrever embaixo.
+const bool _pixel = bool.fromEnvironment('HOME_PIXEL');
 
 const _kSidebarWidth = 260.0;
 
@@ -44,6 +51,9 @@ class AgentChatScreen extends ConsumerStatefulWidget {
 class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  /// Versão Pixel no iPhone: lista de conversas aberta no lugar da conversa.
+  bool _painel = false;
+
   /// Abrir direto na conversa do dia: uma tentativa por montagem da tela.
   /// Depois disso, "Nova" (seleção nula) manda.
   bool _autoOpenTried = false;
@@ -71,6 +81,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     if (projectId == null) {
       _autoOpenDaily(ref.watch(dailyAgentSessionsProvider).valueOrNull);
     }
+
+    if (_pixel) return _buildPixel(isMobile, projectId);
 
     return Scaffold(
       key: _scaffoldKey,
@@ -128,6 +140,128 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                 Expanded(child: _AgentChatBody(projectId: projectId)),
               ],
             ),
+    );
+  }
+
+
+  /// Nome da conversa aberta (do dia ou não), para o botão de cima.
+  String _tituloAtual(int? projectId) {
+    final id = ref.watch(selectedAgentSessionProvider(projectId));
+    if (id == null) return 'Nova conversa';
+    final listas = [
+      if (projectId == null) ...(ref.watch(dailyAgentSessionsProvider).valueOrNull ?? const <AgentSession>[]),
+      ...(ref.watch(agentSessionsProvider(projectId)).valueOrNull ?? const <AgentSession>[]),
+    ];
+    for (final s in listas) {
+      if (s.id == id) return s.title;
+    }
+    return 'Conversa';
+  }
+
+  Widget _buildPixel(bool isMobile, int? projectId) {
+    final state = ref.watch(agentConversationProvider(projectId));
+    final pedidos = state.messages
+        .expand((m) => m.parts)
+        .whereType<AgentApprovalPart>()
+        .where((p) => p.decision == AgentApprovalDecision.pending)
+        .length;
+    final sub = state.status == AgentConversationStatus.streaming
+        ? 'respondendo...'
+        : pedidos > 0
+            ? '$pedidos ${pedidos == 1 ? 'pedido para você' : 'pedidos para você'}'
+            : 'conversa em dia';
+    final titulo = projectId == null ? 'Chat' : _projectTitle(ref, projectId);
+
+    final memorias = PixelBotao(
+      rotulo: 'Memórias',
+      icone: PixelIcones.coracao,
+      aoTocar: () => showMemoriesModal(context),
+    );
+
+    final corpo = isMobile
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        expanded: _painel,
+                        child: Material(
+                          color: PixelCores.fundoItem,
+                          borderRadius: BorderRadius.circular(12),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () => setState(() => _painel = !_painel),
+                            child: Container(
+                              height: 44,
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      _tituloAtual(projectId),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: PixelTexto.corpo(tamanho: 15, peso: 700),
+                                    ),
+                                  ),
+                                  const PixelIcone(PixelIcones.setaBaixo, cor: PixelCores.creme, cell: 2),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    memorias,
+                  ],
+                ),
+              ),
+              Expanded(
+                child: _painel
+                    ? AgentSessionList(
+                        projectId: projectId,
+                        onItemTap: () => setState(() => _painel = false),
+                      )
+                    : _AgentChatBody(projectId: projectId),
+              ),
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: _kSidebarWidth,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: AgentSessionList(projectId: projectId)),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                      child: Align(alignment: Alignment.centerLeft, child: memorias),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(child: _AgentChatBody(projectId: projectId)),
+            ],
+          );
+
+    return Scaffold(
+      key: _scaffoldKey,
+      backgroundColor: Colors.transparent,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PixelCabecalho(titulo: titulo, sub: sub, desenho: PixelDesenhos.balao),
+          Expanded(child: corpo),
+        ],
+      ),
     );
   }
 }
@@ -195,13 +329,14 @@ class _AgentChatBody extends ConsumerWidget {
           ),
         if (state.error != null)
           _Banner(text: state.error!, color: BmoColors.accentRed),
-        Divider(
-          color: BmoColors.textMuted.withValues(alpha: 0.2),
-          height: 1,
-          thickness: 1,
-        ),
+        if (!_pixel)
+          Divider(
+            color: BmoColors.textMuted.withValues(alpha: 0.2),
+            height: 1,
+            thickness: 1,
+          ),
         Padding(
-          padding: const EdgeInsets.all(12),
+          padding: _pixel ? const EdgeInsets.fromLTRB(16, 8, 16, 16) : const EdgeInsets.all(12),
           child: AgentInput(
             isStreaming: streaming,
             enabled: !streaming && !state.loadingHistory,

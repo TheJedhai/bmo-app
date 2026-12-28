@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/bmo_theme.dart';
@@ -6,6 +8,10 @@ import '../data/agent_message.dart';
 import 'agent_part_widgets.dart';
 import 'chat_avatar.dart';
 import 'speech_bubble.dart';
+
+/// Versão Pixel (quadro "Chat"): sem avatares; a fala do BMO é texto solto
+/// e a sua fica num balão verde #59B29B com canto de baixo reto.
+const bool _pixel = bool.fromEnvironment('HOME_PIXEL');
 
 class AgentMessageBubble extends StatelessWidget {
   final AgentMessage message;
@@ -30,6 +36,55 @@ class AgentMessageBubble extends StatelessWidget {
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < kMobileBreakpoint;
     final isUser = message.role == AgentRole.user;
+
+    if (_pixel) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Align(
+            alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: isUser
+                    ? math.min(constraints.maxWidth * .8, isMobile ? 290.0 : 460.0)
+                    : math.min(constraints.maxWidth * .92, 560.0),
+              ),
+              child: isUser
+                  ? Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+                      decoration: const BoxDecoration(
+                        color: BmoColors.bodyGreen,
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(16),
+                          topRight: Radius.circular(16),
+                          bottomLeft: Radius.circular(16),
+                          bottomRight: Radius.circular(4),
+                        ),
+                      ),
+                      child: SelectableText(
+                        message.plainText,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: const Color(0xFF14112F),
+                              fontSize: 16.5,
+                              height: 22 / 16.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    )
+                  : DefaultTextStyle.merge(
+                      style: const TextStyle(fontSize: 17, height: 24 / 17),
+                      child: _AssistantParts(
+                        message: message,
+                        streaming: streaming,
+                        onApprove: onApprove,
+                        onDeny: onDeny,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      );
+    }
 
     final avatarSize = isMobile ? 30.0 : 36.0;
     final bubbleColor =
