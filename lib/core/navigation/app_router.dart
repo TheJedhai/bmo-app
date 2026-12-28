@@ -15,6 +15,7 @@ import '../../features/coding/presentation/coding_run_screen.dart';
 import '../../features/coding/presentation/coding_task_screen.dart';
 import '../../features/coding/presentation/coding_screen.dart';
 import '../../features/telinha/telinha_home_screen.dart';
+import '../../features/telinha/widgets/pixel_chassis.dart';
 import '../../features/vault/presentation/vault_screen.dart';
 import '../events/events_provider.dart';
 import '../identity/identity_provider.dart';
@@ -101,6 +102,11 @@ class _AppShell extends ConsumerWidget {
           return const BmoFrame(child: ProfileSelector());
         }
         if (isTelinhaLocation(currentLocation)) return child;
+        if (kHomePixel) {
+          // Versão Pixel: as telas internas ganham o corpo #59B29B e as
+          // teclas do Pixel no lugar da moldura e das barras antigas.
+          return PixelChassis(location: currentLocation, child: child);
+        }
         final isDashboard = currentLocation == '/';
         final isMobile = MediaQuery.of(context).size.width < kMobileBreakpoint;
 

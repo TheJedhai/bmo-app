@@ -14,14 +14,13 @@ import '../gallery/widgets/gallery_modal.dart';
 import '../home_devices/data/device.dart';
 import '../home_devices/providers/devices_providers.dart';
 import '../routines/providers/routines_providers.dart';
-import '../routines/widgets/notifications_bell.dart';
 import '../routines/widgets/presence_button.dart';
-import '../settings/widgets/settings_modal.dart';
 import 'pixel/face_scene.dart';
 import 'pixel/pixel_grid.dart';
 import 'pixel/sprites.dart';
 import 'telinha_colors.dart';
 import 'telinha_data.dart';
+import 'widgets/pixel_teclas.dart';
 
 /// Home Pixel: tudo acontece na telinha que é o rosto do BMO.
 ///
@@ -279,7 +278,7 @@ class _Iphone extends StatelessWidget {
                             top: 6,
                             child: _HoraPresenca(dados: dados),
                           ),
-                          const Positioned(right: 6, top: 6, child: _AvisosAjustes()),
+                          const Positioned(right: 6, top: 6, child: PixelAvisosAjustes()),
                         ],
                       ),
                     ),
@@ -354,11 +353,11 @@ class _Iphone extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _Tecla(rotulo: 'Início', icone: kIcones['inicio']!, ativa: true, aoTocar: () {}),
-                _Tecla(rotulo: 'Missões', icone: kIcones['missoes']!, aoTocar: () => ir('/missoes')),
-                _Tecla(rotulo: 'Falar', icone: kIcones['mic']!, grande: true, aoTocar: () => ir('/chat')),
-                _Tecla(rotulo: 'Chat', icone: kIcones['chat']!, aoTocar: () => ir('/chat')),
-                _Tecla(rotulo: 'Calendário', icone: kIcones['cal']!, aoTocar: () => ir('/calendario')),
+                PixelTecla(rotulo: 'Início', icone: kIcones['inicio']!, ativa: true, aoTocar: () {}),
+                PixelTecla(rotulo: 'Missões', icone: kIcones['missoes']!, aoTocar: () => ir('/missoes')),
+                PixelTecla(rotulo: 'Falar', icone: kIcones['mic']!, grande: true, aoTocar: () => ir('/chat')),
+                PixelTecla(rotulo: 'Chat', icone: kIcones['chat']!, aoTocar: () => ir('/chat')),
+                PixelTecla(rotulo: 'Calendário', icone: kIcones['cal']!, aoTocar: () => ir('/calendario')),
               ],
             ),
           ),
@@ -476,17 +475,17 @@ class _Computador extends StatelessWidget {
                 spacing: 13,
                 runSpacing: 13,
                 children: [
-                  _TeclaLarga(rotulo: 'Início', icone: kIcones['inicio']!, ativa: true, aoTocar: () {}),
-                  _TeclaLarga(rotulo: 'Missões', icone: kIcones['missoes']!, aoTocar: () => ir('/missoes')),
-                  _TeclaLarga(rotulo: 'Calendário', icone: kIcones['cal']!, aoTocar: () => ir('/calendario')),
-                  _TeclaLarga(rotulo: 'Chat', icone: kIcones['chat']!, aoTocar: () => ir('/chat')),
-                  _TeclaLarga(rotulo: 'Falar', icone: kIcones['mic']!, grande: true, aoTocar: () => ir('/chat')),
-                  _TeclaLarga(rotulo: 'Notícias', icone: kIcones['noticias']!, aoTocar: () => ir('/noticias')),
-                  _TeclaLarga(rotulo: 'Casa', icone: kIcones['casa']!, aoTocar: () => ir('/casa')),
-                  _TeclaLarga(rotulo: 'Galeria', icone: kIcones['galeria']!, aoTocar: () => showGalleryModal(context)),
+                  PixelTeclaLarga(rotulo: 'Início', icone: kIcones['inicio']!, ativa: true, aoTocar: () {}),
+                  PixelTeclaLarga(rotulo: 'Missões', icone: kIcones['missoes']!, aoTocar: () => ir('/missoes')),
+                  PixelTeclaLarga(rotulo: 'Calendário', icone: kIcones['cal']!, aoTocar: () => ir('/calendario')),
+                  PixelTeclaLarga(rotulo: 'Chat', icone: kIcones['chat']!, aoTocar: () => ir('/chat')),
+                  PixelTeclaLarga(rotulo: 'Falar', icone: kIcones['mic']!, grande: true, aoTocar: () => ir('/chat')),
+                  PixelTeclaLarga(rotulo: 'Notícias', icone: kIcones['noticias']!, aoTocar: () => ir('/noticias')),
+                  PixelTeclaLarga(rotulo: 'Casa', icone: kIcones['casa']!, aoTocar: () => ir('/casa')),
+                  PixelTeclaLarga(rotulo: 'Galeria', icone: kIcones['galeria']!, aoTocar: () => showGalleryModal(context)),
                   if (dados.coding)
-                    _TeclaLarga(rotulo: 'Coding', icone: kIcones['coding']!, aoTocar: () => ir('/coding')),
-                  _TeclaLarga(rotulo: 'Cofre', icone: kIcones['cofre']!, aoTocar: () => ir('/cofre')),
+                    PixelTeclaLarga(rotulo: 'Coding', icone: kIcones['coding']!, aoTocar: () => ir('/coding')),
+                  PixelTeclaLarga(rotulo: 'Cofre', icone: kIcones['cofre']!, aoTocar: () => ir('/cofre')),
                 ],
               ),
             ),
@@ -583,7 +582,7 @@ class _TelaComputador extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Positioned(right: 24, top: 24, child: _AvisosAjustes()),
+                  const Positioned(right: 24, top: 24, child: PixelAvisosAjustes()),
                 ],
               );
             }),
@@ -766,37 +765,6 @@ class _Presenca extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Avisos e ajustes. O sino reaproveita o widget atual (badge e diálogo);
-/// só o desenho do ícone ainda é o antigo.
-class _AvisosAjustes extends StatelessWidget {
-  const _AvisosAjustes();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const NotificationsBell(size: 44, iconSize: 22),
-        const SizedBox(width: 2),
-        Semantics(
-          button: true,
-          label: 'Ajustes e perfil',
-          child: InkWell(
-            onTap: () => showSettingsModal(context),
-            borderRadius: BorderRadius.circular(22),
-            child: SizedBox.square(
-              dimension: 44,
-              child: Center(
-                child: PixelIcon(kIcones['ajustes']!, color: TelinhaColors.texto, cell: 2.3),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -995,159 +963,6 @@ class _BotaoTexto extends StatelessWidget {
       child: TextButton(
         onPressed: aoTocar,
         child: Text(texto, style: TelinhaText.corpo(color: TelinhaColors.amarelo)),
-      ),
-    );
-  }
-}
-
-/// Tecla do corpo do aparelho (iPhone): afunda 4 px quando apertada.
-class _Tecla extends StatefulWidget {
-  const _Tecla({
-    required this.rotulo,
-    required this.icone,
-    required this.aoTocar,
-    this.ativa = false,
-    this.grande = false,
-  });
-
-  final String rotulo;
-  final List<String> icone;
-  final VoidCallback aoTocar;
-  final bool ativa;
-  final bool grande;
-
-  @override
-  State<_Tecla> createState() => _TeclaState();
-}
-
-class _TeclaState extends State<_Tecla> {
-  bool _apertada = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final largura = widget.grande ? 82.0 : 56.0;
-    final altura = widget.grande ? 52.0 : 48.0;
-    final sombra = widget.grande ? 6.0 : 5.0;
-    final fundo = widget.grande
-        ? TelinhaColors.amarelo
-        : widget.ativa
-            ? TelinhaColors.teclaAtiva
-            : TelinhaColors.tecla;
-    return Semantics(
-      button: true,
-      selected: widget.ativa,
-      label: widget.rotulo,
-      child: GestureDetector(
-        onTapDown: (_) => setState(() => _apertada = true),
-        onTapCancel: () => setState(() => _apertada = false),
-        onTapUp: (_) => setState(() => _apertada = false),
-        onTap: widget.aoTocar,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: largura,
-              height: altura + sombra,
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: altura,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: TelinhaColors.corpoSombra,
-                        borderRadius: BorderRadius.circular(altura / 2.2),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: _apertada ? sombra - 1 : 0,
-                    height: altura,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: fundo,
-                        borderRadius: BorderRadius.circular(altura / 2.2),
-                      ),
-                      child: Center(
-                        child: PixelIcon(widget.icone, color: TelinhaColors.teclaTinta, cell: 2.4),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-            ExcludeSemantics(
-              child: Text(widget.rotulo,
-                  style: TelinhaText.corpo(size: 13, weight: FontWeight.w700, color: TelinhaColors.teclaTinta)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Tecla da coluna do computador: ícone e rótulo dentro.
-class _TeclaLarga extends StatelessWidget {
-  const _TeclaLarga({
-    required this.rotulo,
-    required this.icone,
-    required this.aoTocar,
-    this.ativa = false,
-    this.grande = false,
-  });
-
-  final String rotulo;
-  final List<String> icone;
-  final VoidCallback aoTocar;
-  final bool ativa;
-  final bool grande;
-
-  @override
-  Widget build(BuildContext context) {
-    final altura = grande ? 82.0 : 54.0;
-    final fundo = grande
-        ? TelinhaColors.amarelo
-        : ativa
-            ? TelinhaColors.teclaAtiva
-            : TelinhaColors.tecla;
-    return Semantics(
-      button: true,
-      selected: ativa,
-      label: rotulo,
-      child: Container(
-        width: 84,
-        height: altura,
-        decoration: BoxDecoration(
-          color: fundo,
-          borderRadius: BorderRadius.circular(grande ? 30 : 16),
-          boxShadow: [
-            BoxShadow(color: TelinhaColors.corpoSombra, offset: Offset(0, grande ? 6 : 5)),
-          ],
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(grande ? 30 : 16),
-            onTap: aoTocar,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                PixelIcon(icone, color: TelinhaColors.teclaTinta, cell: grande ? 3.4 : 2.2),
-                const SizedBox(height: 4),
-                ExcludeSemantics(
-                  child: Text(rotulo,
-                      style: TelinhaText.corpo(size: 13, weight: FontWeight.w700, color: TelinhaColors.teclaTinta)),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

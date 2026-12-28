@@ -8,7 +8,11 @@ cada missão de hoje é uma planta que abre quando é concluída. Nada murcha.
 ## Como ver
 
 - `flutter run -d chrome` e abrir `/telinha` na barra de endereço.
-- Ou trocar a raiz: `flutter run -d chrome --dart-define=HOME_PIXEL=true`.
+- Ou ligar a versão Pixel no app todo:
+  `flutter run -d chrome --dart-define=HOME_PIXEL=true`. A Home vira a
+  Pixel, e todas as outras telas entram no corpo #59B29B
+  (`widgets/pixel_chassis.dart`) com as cores Pixel em `BmoColors`.
+  Sem a flag, o app fica exatamente como antes.
 - `flutter test test/telinha` compara a cena com a saída do próprio código
   do desenho (JSON gerado a partir do quadro).
 
@@ -21,12 +25,17 @@ cada missão de hoje é uma planta que abre quando é concluída. Nada murcha.
 - `telinha_data.dart`: até 4 canteiros = missões de hoje (pendentes do card
   de Missões + concluídas hoje), ordenadas por id.
 - `telinha_home_screen.dart`: telas de iPhone e computador.
-- `telinha_colors.dart`: paleta e letras. Fica separada de `BmoColors`
-  enquanto a Home Pixel está em teste.
+- `telinha_colors.dart`: paleta e letras da Home Pixel.
+- `widgets/pixel_chassis.dart`: corpo, tela e teclas das telas internas
+  (no lugar de `BmoFrame` + barras) quando `HOME_PIXEL=true`.
+- `widgets/pixel_teclas.dart`: teclas, sino e ajustes usados nos dois.
+- `core/theme/bmo_theme.dart`: com a flag, `BmoColors` passa para os tons
+  Pixel e o corpo de texto usa Figtree.
 
 ## O que ainda falta
 
-- As outras 7 telas no estilo Pixel (já desenhadas no quadro).
+- O miolo das outras telas ainda segue o layout de hoje (com as cores
+  Pixel). Falta refazer cada uma igual ao quadro.
 - "Falar" abre o Chat; ainda não liga a voz direto da Home.
 - O desenho mostra "41 vezes" por hábito; o servidor ainda não liga as
   ocorrências da mesma recorrente, então a linha mostra o prazo.
