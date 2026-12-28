@@ -328,7 +328,7 @@ class _PixelCabecalhoState extends State<PixelCabecalho> {
 // Botões e fichas
 // ------------------------------------------------------------------
 
-enum PixelBotaoTipo { normal, principal, perigo, claro }
+enum PixelBotaoTipo { normal, principal, perigo, claro, amarelo, solto }
 
 class PixelBotao extends StatelessWidget {
   const PixelBotao({
@@ -352,6 +352,8 @@ class PixelBotao extends StatelessWidget {
       PixelBotaoTipo.principal => (PixelCores.verde, PixelCores.tinta),
       PixelBotaoTipo.perigo => (PixelCores.fundoItem, PixelCores.perigo),
       PixelBotaoTipo.claro => (PixelCores.creme, PixelCores.tinta),
+      PixelBotaoTipo.amarelo => (PixelCores.amarelo, PixelCores.tinta),
+      PixelBotaoTipo.solto => (Colors.transparent, PixelCores.lilas),
       PixelBotaoTipo.normal => (PixelCores.fundoItem, PixelCores.creme),
     };
     return Opacity(

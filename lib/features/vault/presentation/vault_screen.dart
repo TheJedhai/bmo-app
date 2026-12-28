@@ -20,6 +20,16 @@ import '../crypto/vault_chunked_cipher.dart';
 import '../providers/vault_providers.dart';
 import 'viewers/vault_viewer_router.dart';
 import '../../../core/widgets/bmo_frame.dart';
+import '../../telinha/widgets/pixel_kit.dart';
+
+/// Com `--dart-define=HOME_PIXEL=true` o Cofre usa o desenho Pixel do
+/// quadro "Cofre": topo com olhos, baú, botões Destravar/Travar e a barra
+/// de baixo com Foto ou vídeo / Arquivo. A lógica (cripto, envio,
+/// download) é a mesma.
+const bool _pixel = bool.fromEnvironment('HOME_PIXEL');
+
+/// Baú fechado grande (tela travada).
+const _bauFechado = ['....mmmmmmmmmmmmmmmmmmmm....', '...mcccttttttttttttttcccm...', '..mtccctttttttttttttttcctm..', '.mttccctttttttttttttttccttm.', '.mttccctttttttttttttttccttm.', '.mttcccttttyyyyyytttttccttm.', '.mttcccttttyyyyyytttttccttm.', '.mmmmmmmmmmyynnyymmmmmmmmmm.', '.mttcccttttyynnyytttttccttm.', '.mttcccttttyynnyytttttccttm.', '.mttcccttttyyyyyytttttccttm.', '.mttccctttttttttttttttccttm.', '.mttccctttttttttttttttccttm.', '.mttccctttttttttttttttccttm.', '.mttccctttttttttttttttccttm.', '.mttccctttttttttttttttccttm.', '.mttccctttttttttttttttccttm.', '.mmmmmmmmmmmmmmmmmmmmmmmmmm.'];
 
 // ============================================================
 // Screen root
@@ -32,6 +42,27 @@ class VaultScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(vaultSessionProvider);
+
+    if (_pixel) {
+      return Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PixelCabecalho(
+              titulo: 'Cofre',
+              sub: session == null ? 'De olhos fechados' : 'Não estou olhando',
+              desenho: PixelDesenhos.bau,
+            ),
+            Expanded(
+              child: session == null
+                  ? const _LockedVaultView()
+                  : _UnlockedVaultView(session: session),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -210,16 +241,19 @@ class _UnlockViewState extends ConsumerState<_UnlockView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Lock icon
-            Icon(
-              Icons.lock_outline,
-              size: isMobile ? 48 : 64,
-              color: BmoColors.accentGreen,
-            ),
+            // Lock icon (na versão Pixel, o baú fechado do quadro)
+            if (_pixel)
+              PixelDesenho(_bauFechado, cell: isMobile ? 6 : 8)
+            else
+              Icon(
+                Icons.lock_outline,
+                size: isMobile ? 48 : 64,
+                color: BmoColors.accentGreen,
+              ),
             const SizedBox(height: 16),
 
             // Title
-            Text(
+            if (!_pixel) Text(
               'Cofre',
               style: TextStyle(
                 fontFamily: 'PressStart2P',
@@ -298,7 +332,7 @@ class _UnlockViewState extends ConsumerState<_UnlockView> {
                         ),
                       )
                     : Text(
-                        'Destravar',
+                        _pixel ? 'Destravar o cofre' : 'Destravar',
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 15,
@@ -313,7 +347,7 @@ class _UnlockViewState extends ConsumerState<_UnlockView> {
             TextButton(
               onPressed: _isLoading ? null : widget.onCreateTap,
               child: Text(
-                'Novo cofre',
+                _pixel ? 'Criar outro cofre' : 'Novo cofre',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 13,
@@ -1489,6 +1523,101 @@ class _UnlockedVaultViewState extends ConsumerState<_UnlockedVaultView> {
   // Build
   // ----------------------------------------------------------
 
+  /// Versão Pixel (quadro "Cofre aberto"): "Documentos" com Escolher e
+  /// Travar em cima, a lista no meio e as ações embaixo.
+  Widget _buildPixel(bool isMobile, bool allSelected) {
+    final temItens = _items?.isNotEmpty ?? false;
+    final ocupado = _isUploading || _batchBusy;
+    final temEscolha = _selectionMode && _selectedIds.isNotEmpty;
+    final lado = isMobile ? 16.0 : 40.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(lado, 8, lado, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _selectionMode
+                      ? (_selectedIds.length == 1 ? '1 escolhido' : '${_selectedIds.length} escolhidos')
+                      : 'Documentos',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: PixelTexto.titulo(),
+                ),
+              ),
+              if (_selectionMode && temItens) ...[
+                PixelBotao(rotulo: allSelected ? 'Nenhum' : 'Todos', aoTocar: _batchBusy ? null : _toggleSelectAll),
+                const SizedBox(width: 8),
+              ],
+              PixelBotao(
+                rotulo: _selectionMode ? 'Pronto' : 'Escolher',
+                aoTocar: (!temItens && !_selectionMode) || ocupado
+                    ? null
+                    : (_selectionMode ? _exitSelectionMode : _enterSelectionMode),
+              ),
+              const SizedBox(width: 8),
+              PixelBotao(
+                rotulo: 'Travar',
+                icone: PixelIcones.cadeado,
+                tipo: PixelBotaoTipo.amarelo,
+                aoTocar: () => ref.read(vaultSessionProvider.notifier).lock(),
+              ),
+            ],
+          ),
+        ),
+        if (_isUploading)
+          _ProgressBar(
+            progress: _uploadProgress,
+            label: _uploadTotal > 1
+                ? 'Enviando $_uploadIndex/$_uploadTotal — $_uploadFileName…'
+                : 'Enviando $_uploadFileName…',
+          ),
+        if (_downloadingItemId != null)
+          _ProgressBar(
+            progress: _downloadProgress,
+            label: _downloadBatchTotal > 1
+                ? 'Baixando $_downloadBatchIndex/$_downloadBatchTotal — '
+                    '$_downloadFileName…'
+                : 'Baixando $_downloadFileName…',
+          ),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: isMobile ? 0 : lado - 16),
+            child: _buildContent(isMobile),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(lado, 4, lado, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: PixelBotao(rotulo: 'Apagar este cofre', tipo: PixelBotaoTipo.solto, aoTocar: ocupado ? null : _deleteVault),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: temEscolha
+                    ? [
+                        Expanded(child: PixelBotao(rotulo: 'Baixar', icone: PixelIcones.baixar, tipo: PixelBotaoTipo.principal, aoTocar: _batchBusy ? null : _downloadSelected)),
+                        const SizedBox(width: 10),
+                        Expanded(child: PixelBotao(rotulo: 'Apagar', tipo: PixelBotaoTipo.perigo, aoTocar: _batchBusy ? null : _deleteSelected)),
+                      ]
+                    : [
+                        Expanded(child: PixelBotao(rotulo: 'Foto ou vídeo', icone: PixelIcones.mais, tipo: PixelBotaoTipo.principal, aoTocar: ocupado ? null : _pickAndUploadMedia)),
+                        const SizedBox(width: 10),
+                        Expanded(child: PixelBotao(rotulo: 'Arquivo', icone: PixelIcones.mais, aoTocar: ocupado ? null : _pickAndUploadFiles)),
+                      ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.of(context).size.width < kMobileBreakpoint;
@@ -1498,6 +1627,8 @@ class _UnlockedVaultViewState extends ConsumerState<_UnlockedVaultView> {
     final visibleItems = _items ?? const <VaultItemDecrypted>[];
     final allSelected =
         visibleItems.isNotEmpty && _selectedIds.length == visibleItems.length;
+
+    if (_pixel) return _buildPixel(isMobile, allSelected);
 
     return Column(
       children: [
@@ -1618,8 +1749,8 @@ class _UnlockedVaultViewState extends ConsumerState<_UnlockedVaultView> {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Toque no + para adicionar.',
+              Text(
+                _pixel ? 'Use Foto ou vídeo ou Arquivo, aqui embaixo.' : 'Toque no + para adicionar.',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 13,
