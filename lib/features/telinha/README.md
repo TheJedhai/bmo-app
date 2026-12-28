@@ -34,8 +34,13 @@ cada missão de hoje é uma planta que abre quando é concluída. Nada murcha.
 
 ## O que ainda falta
 
-- O miolo das outras telas ainda segue o layout de hoje (com as cores
-  Pixel). Falta refazer cada uma igual ao quadro.
+- Telas refeitas igual ao quadro (com a flag): Missões, Calendário, Chat
+  (e a conversa de projeto), Notícias, Casa, Galeria (agora é a tela
+  `/galeria`), Coding e Cofre. Ficam em `telas/` ou, no Chat e no Cofre,
+  dentro das telas antigas com `const _pixel`.
+- Ainda no layout antigo, só com cores Pixel: detalhe de tarefa e de run do
+  Coding, configurações do projeto, Calendários e as janelas de editar
+  (missão, evento, alarme, fonte, notícia completa).
 - "Falar" abre o Chat; ainda não liga a voz direto da Home.
 - O desenho mostra "41 vezes" por hábito; o servidor ainda não liga as
   ocorrências da mesma recorrente, então a linha mostra o prazo.

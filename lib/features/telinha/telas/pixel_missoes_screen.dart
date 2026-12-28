@@ -82,7 +82,7 @@ class _PixelMissoesScreenState extends ConsumerState<PixelMissoesScreen> {
       setState(() => _menuAberto = null);
     }
 
-    final lista = tarefasAsync.when(
+    final lista = tarefasAsync.when<List<Widget>>(
       loading: () => const [PixelAviso('Carregando as missões...')],
       error: (e, _) => [
         PixelAviso('Não consegui carregar as missões.', acao: () => ref.read(tasksProvider(_filtro(pasta)).notifier).refresh()),

@@ -83,7 +83,7 @@ class _PixelGaleriaScreenState extends ConsumerState<PixelGaleriaScreen> {
                       builder: (context, c) => ListView(
                         padding: const EdgeInsets.only(bottom: 30),
                         children: [
-                          grade((c.maxWidth / 210).floor().clamp(2, 5), 20, 8),
+                          grade((c.maxWidth / 210).floor().clamp(2, 5).toInt(), 20, 8),
                           const SizedBox(height: 16),
                           Align(alignment: Alignment.centerLeft, child: pedir),
                         ],

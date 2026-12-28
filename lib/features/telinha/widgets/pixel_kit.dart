@@ -142,7 +142,7 @@ class PixelTexto {
       );
 
   static TextStyle corpo({double tamanho = 16.5, int peso = 600, Color cor = PixelCores.creme, double? altura}) =>
-      TelinhaText.corpo(size: tamanho, weight: FontWeight.values[(peso ~/ 100).clamp(1, 9) - 1], color: cor)
+      TelinhaText.corpo(size: tamanho, weight: FontWeight.values[(peso ~/ 100).clamp(1, 9).toInt() - 1], color: cor)
           .copyWith(height: altura);
 }
 
@@ -201,7 +201,7 @@ class _PixelCabecalhoState extends State<PixelCabecalho> {
     final tituloX = largo ? 214.0 : 128.0;
     final cell = largo ? 5.0 : 3.0;
     return LayoutBuilder(builder: (context, c) {
-      final larg = (c.maxWidth / 4).round().clamp(60, 480);
+      final larg = (c.maxWidth / 4).round().clamp(60, 480).toInt();
       return Container(
         height: altura,
         color: PixelCores.fundoItem,
