@@ -214,17 +214,15 @@ class _PixelCabecalhoState extends ConsumerState<PixelCabecalho> {
   @override
   Widget build(BuildContext context) {
     final largo = pixelLargo(context);
-    // Mais alto que antes: embaixo do nome fica o jardim, com as flores das
-    // missões de hoje e os bichos andando (pedido de 28/12/2026).
+    // Mais alto que antes: embaixo do nome fica o jardim, com as flores dos
+    // hábitos de hoje e os bichos andando (pedido de 28/12/2026).
     final altura = largo ? 156.0 : 132.0;
     final olhoW = largo ? 150.0 : 105.0;
     final tituloX = largo ? 214.0 : 128.0;
     final cell = largo ? 5.0 : 3.0; // desenho da tela, à direita
     final celJardim = largo ? 4.0 : 3.0;
     final agora = DateTime.now();
-    final feitas = [
-      for (final c in ref.watch(canteirosProvider).valueOrNull ?? const <Canteiro>[]) c.feita,
-    ];
+    final jardim = ref.watch(jardimProvider).valueOrNull ?? JardimDoDia.vazio;
     JardimVivo.instancia.atualizar(semMovimento: _parado);
 
     return LayoutBuilder(builder: (context, c) {
@@ -245,7 +243,8 @@ class _PixelCabecalhoState extends ConsumerState<PixelCabecalho> {
         w: w,
         h: h,
         quadro: _f * JardimVivo.quadroMs ~/ 160,
-        feitas: feitas,
+        feitas: jardim.feitas,
+        meias: jardim.meias,
         bichos: JardimVivo.instancia.naCena(),
         ceu: momentoDoCeu(agora),
         agora: agora,

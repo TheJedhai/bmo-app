@@ -21,8 +21,14 @@ cada missão de hoje é uma planta que abre quando é concluída. Nada murcha.
 - `pixel/face_scene.dart`: monta um quadro da cena (iPhone 90×74 e
   computador 230×76), igual ao `cena()` do desenho.
 - `pixel/pixel_grid.dart`: grade de pixels e o `CustomPainter`.
-- `telinha_data.dart`: até 4 canteiros = missões de hoje (pendentes do card
-  de Missões + concluídas hoje), ordenadas por id.
+- `telinha_data.dart`: `jardimProvider` = hábitos de hoje (desde 28/12/2026
+  as flores respondem aos hábitos, não às missões): os 4 primeiros da lista
+  viram flor (broto, meio aberta `M`, aberta) e o sorriso do chão cresce com a
+  parte do dia feita. `canteirosProvider` continua com as missões de hoje,
+  que agora ficam na coluna Missões (computador) e no botão de Missões (iPhone).
+- `telas/pixel_habitos_screen.dart`: tela `/habitos` (grupos por período,
+  semana, sequência, criar/editar) e as peças que a Home usa (`FlorMini`,
+  `BolinhasHabito`, `abrirMenuHabito`). Dados em `features/habits/data/`.
 - `telinha_home_screen.dart`: telas de iPhone e computador.
 - `telinha_colors.dart`: paleta e letras da Home Pixel.
 - `widgets/pixel_chassis.dart`: corpo, tela e teclas das telas internas

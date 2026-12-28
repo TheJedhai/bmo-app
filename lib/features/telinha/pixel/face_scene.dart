@@ -152,6 +152,8 @@ PixelGrid montarCena({
   required LayoutCena layout,
   required int quadro,
   required List<bool> feitas,
+  List<bool> meias = const [],
+  double? abertas,
   FlorAbrindo? abrindo,
   VozEstado voz = VozEstado.quieto,
   bool semMovimento = false,
@@ -164,7 +166,9 @@ PixelGrid montarCena({
 }) {
   final f = quadro;
   final buf = PixelGrid(layout.w, layout.h);
-  final n = feitas.where((x) => x).length;
+  // O sorriso do chão cresce com a parte do dia feita: [abertas] vai de 0 a
+  // 4 (hábitos). Sem ele, conta as flores abertas, como antes.
+  final n = abertas ?? feitas.where((x) => x).length.toDouble();
   final forca = voz == VozEstado.quieto || semMovimento
       ? 0.0
       : voz == VozEstado.falando
@@ -302,7 +306,8 @@ PixelGrid montarCena({
     final nome = kOrdemFlores[i];
     final px = layout.plantasX[i];
     final abre = feitas[i] && !(abrindo?.canteiro == i && idade < 3);
-    final sp = kFlores[abre ? nome : '${nome}B']!;
+    final meia = !abre && (i < meias.length && meias[i] || feitas[i]);
+    final sp = kFlores[abre ? nome : (meia ? '${nome}M' : '${nome}B')]!;
     final x = px - (sp[0].length >> 1);
     final y = chao(px) - sp.length + 1;
     final vento = !semMovimento && (f + i * 7) % 20 < 6 ? 1 : 0;
@@ -333,7 +338,7 @@ void _carimbarBichos(PixelGrid buf, List<BichoNaCena> bichos, int w, int Functio
 }
 
 /// Faixa do jardim para o topo das telas internas: o chão-sorriso, as
-/// florzinhas, as plantas das missões de hoje e os bichos andando. O céu
+/// florzinhas, as flores dos hábitos de hoje e os bichos andando. O céu
 /// é a cor de fundo do topo; aqui vêm só os enfeites dele.
 ///
 /// [reservaDireita] deixa livre o canto direito, onde fica o desenho da tela.
@@ -342,6 +347,7 @@ PixelGrid montarFaixa({
   required int h,
   required int quadro,
   required List<bool> feitas,
+  List<bool> meias = const [],
   required List<BichoNaCena> bichos,
   MomentoDoCeu ceu = MomentoDoCeu.noite,
   int reservaDireita = 0,
@@ -385,7 +391,7 @@ PixelGrid montarFaixa({
     }
   }
 
-  // Florzinhas espalhadas e as plantas das missões de hoje.
+  // Florzinhas espalhadas e as flores dos hábitos de hoje.
   final usavel = math.max(40, w - reservaDireita);
   for (var k = 0; k * 23 + 6 < usavel; k++) {
     final x = k * 23 + 6;
@@ -396,7 +402,8 @@ PixelGrid montarFaixa({
   const lugares = [.2, .38, .56, .72];
   for (var i = 0; i < feitas.length && i < lugares.length; i++) {
     final nome = kOrdemFlores[i];
-    final sp = kFlores[feitas[i] ? nome : '${nome}B']!;
+    final meia = !feitas[i] && i < meias.length && meias[i];
+    final sp = kFlores[feitas[i] ? nome : (meia ? '${nome}M' : '${nome}B')]!;
     final px = (lugares[i] * usavel).round();
     final x = px - (sp[0].length >> 1);
     final y = chao(px) - sp.length + 1;

@@ -19,6 +19,7 @@ import '../../features/telinha/telas/pixel_calendario_screen.dart';
 import '../../features/telinha/telas/pixel_casa_screen.dart';
 import '../../features/telinha/telas/pixel_coding_screen.dart';
 import '../../features/telinha/telas/pixel_galeria_screen.dart';
+import '../../features/telinha/telas/pixel_habitos_screen.dart';
 import '../../features/telinha/telas/pixel_missoes_screen.dart';
 import '../../features/telinha/telas/pixel_noticias_screen.dart';
 import '../../features/telinha/widgets/pixel_chassis.dart';
@@ -196,6 +197,7 @@ String? redirectLegacyFinances(BuildContext context, GoRouterState state) {
 /// /telinha               TelinhaHomeScreen — Home Pixel em teste
 /// /chat                  AgentChatScreen — só chat principal
 /// /missoes               MissionsScreen
+/// /habitos               PixelHabitosScreen
 /// /casa                  HomeDevicesScreen
 /// /noticias              RssScreen
 /// /cofre                 VaultScreen
@@ -233,6 +235,10 @@ final List<RouteBase> appRoutes = [
     pageBuilder: (context, state) =>
         _buildFeaturePage(
             kHomePixel ? const PixelMissoesScreen() : const MissionsScreen(), state),
+  ),
+  GoRoute(
+    path: '/habitos',
+    pageBuilder: (context, state) => _buildFeaturePage(const PixelHabitosScreen(), state),
   ),
   GoRoute(
     path: '/casa',

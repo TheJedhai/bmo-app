@@ -98,6 +98,7 @@ class PixelChassis extends ConsumerWidget {
                           children: [
                             PixelTeclaLarga(rotulo: 'Início', icone: kIcones['inicio']!, aoTocar: () => ir('/')),
                             PixelTeclaLarga(rotulo: 'Missões', icone: kIcones['missoes']!, ativa: em('/missoes'), aoTocar: () => ir('/missoes')),
+                            PixelTeclaLarga(rotulo: 'Hábitos', icone: kIcones['habitos']!, ativa: em('/habitos'), aoTocar: () => ir('/habitos')),
                             PixelTeclaLarga(rotulo: 'Calendário', icone: kIcones['cal']!, ativa: em('/calendario') || em('/calendarios'), aoTocar: () => ir('/calendario')),
                             PixelTeclaLarga(rotulo: 'Chat', icone: kIcones['chat']!, ativa: em('/chat'), aoTocar: () => ir('/chat')),
                             PixelTeclaLarga(rotulo: 'Falar', icone: kIcones['mic']!, grande: true, aoTocar: () => ir('/chat')),
@@ -148,7 +149,7 @@ class PixelChassis extends ConsumerWidget {
 
 /// Telas que já foram refeitas igual ao quadro e desenham o próprio topo
 /// (olhos, nome e sorriso). As outras ganham o topo simples daqui.
-const kRotasPixel = <String>{'/missoes', '/calendario', '/noticias', '/casa', '/cofre', '/galeria', '/coding', '/chat'};
+const kRotasPixel = <String>{'/missoes', '/habitos', '/calendario', '/noticias', '/casa', '/cofre', '/galeria', '/coding', '/chat'};
 
 bool pixelTemTopoProprio(String location) =>
     kRotasPixel.contains(location) || RegExp(r'^/coding/\d+/chat$').hasMatch(location);
@@ -165,6 +166,7 @@ class _TopoInfo {
 _TopoInfo _topoDaTela(String location) {
   bool em(String p) => location == p || location.startsWith('$p/');
   if (em('/missoes')) return _TopoInfo('Missões', sprite: kFlores['tulipa']);
+  if (em('/habitos')) return _TopoInfo('Hábitos', sprite: kFlores['sol']);
   if (em('/calendarios')) return const _TopoInfo('Calendários', icone: _calendario, corIcone: TelinhaColors.azul);
   if (em('/calendario')) return const _TopoInfo('Calendário', icone: _calendario, corIcone: TelinhaColors.azul);
   if (em('/chat')) return _TopoInfo('Chat', icone: kIcones['chat'], corIcone: kScenePalette['p']!);

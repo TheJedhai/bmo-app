@@ -10,6 +10,7 @@ import '../../features/missions/data/missions_providers.dart';
 import '../../features/calendar/data/calendar_providers.dart';
 import '../../features/coding/data/coding_providers.dart';
 import '../../features/gallery/providers/images_provider.dart';
+import '../../features/habits/data/habitos_providers.dart';
 
 import '../../features/rss/data/rss_providers.dart';
 import '../config/env.dart';
@@ -145,6 +146,12 @@ void _handleEvent(Ref ref, Map<String, dynamic> event) {
     case 'tasks.batch_updated':
       invalidateAllFamilyInstances(ref.container,tasksProvider);
       invalidateAllFamilyInstances(ref.container,calendarTasksProvider);
+
+    // ---- Hábitos ----
+    case 'habit.updated':
+    case 'habit.deleted':
+      ref.invalidate(habitosHojeProvider);
+      ref.invalidate(semanaHabitosProvider);
 
     // ---- Memories ----
     case 'memory.created':

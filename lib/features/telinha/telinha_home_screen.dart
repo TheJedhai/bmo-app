@@ -11,6 +11,7 @@ import '../../core/time/current_minute_provider.dart';
 import '../../core/widgets/bmo_frame.dart';
 import '../calendar/data/calendar_providers.dart';
 import '../calendar/data/models/calendar_event.dart';
+import '../habits/data/habito.dart';
 import '../home_devices/data/device.dart';
 import '../home_devices/providers/devices_providers.dart';
 import '../routines/providers/routines_providers.dart';
@@ -22,14 +23,18 @@ import 'pixel/pixel_grid.dart';
 import 'pixel/sprites.dart';
 import 'telinha_colors.dart';
 import 'telinha_chat_ponte.dart';
+import 'telas/pixel_habitos_screen.dart';
 import 'telinha_data.dart';
 import 'widgets/pixel_teclas.dart';
 
 /// Home Pixel: tudo acontece na telinha que é o rosto do BMO.
 ///
-/// Os olhos ficam no alto, o chão do jardim é o sorriso e cada missão de
-/// hoje é uma planta. Concluir uma missão abre a flor, alegra os olhos e faz
-/// os bichos pularem. Missão não feita fica em botão; nada murcha.
+/// Os olhos ficam no alto, o chão do jardim é o sorriso e cada hábito de
+/// hoje é uma flor (desde 28/12/2026; antes eram as missões). Marcar um
+/// hábito abre a flor aos poucos (broto, meio aberta, aberta), alegra os
+/// olhos e o sorriso cresce com a parte do dia feita. Nada murcha.
+/// As missões continuam na Home: um botão no iPhone e uma coluna no
+/// computador.
 ///
 /// Em teste na rota `/telinha` (ou na raiz com `--dart-define=HOME_PIXEL=true`).
 /// Desenho de referência: quadro "App na telinha", versão Pixel.
@@ -47,6 +52,10 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
   FlorAbrindo? _abrindo;
   final Set<int> _concluindo = {};
   bool _semMovimento = false;
+
+  /// Último hábito marcado sem fechar a meta, para a fala "Mais uma!".
+  Habito? _ultimoMarcado;
+  int _quadroMarcado = -99;
 
   @override
   void didChangeDependencies() {
@@ -93,11 +102,28 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
     }
   }
 
+  Future<void> _tocarHabito(int canteiro, Habito h) async {
+    if (h.done) return;
+    final novo = await marcarHabito(context, ref, h);
+    if (!mounted || novo == null) return;
+    setState(() {
+      if (novo.done) {
+        _ultimoMarcado = null;
+        if (!_semMovimento && canteiro < 4) _abrindo = FlorAbrindo(canteiro, _quadro);
+      } else {
+        _ultimoMarcado = novo;
+        _quadroMarcado = _quadro;
+      }
+    });
+  }
+
   void _ir(String rota) => context.go(rota);
 
   @override
   Widget build(BuildContext context) {
     final canteiros = ref.watch(canteirosProvider).valueOrNull ?? const [];
+    final jardim = ref.watch(jardimProvider).valueOrNull ?? JardimDoDia.vazio;
+    final missoesHoje = ref.watch(missoesDeHojeProvider).valueOrNull?.length ?? 0;
     final agora = ref.watch(currentMinuteProvider);
     final luzes = ref.watch(devicesProvider).valueOrNull ?? const {};
     final eventos = ref.watch(upcomingEventsProvider(3)).valueOrNull ?? const [];
@@ -105,23 +131,19 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
     final features = ref.watch(enabledFeaturesProvider);
     final naoLidas = ref.watch(unreadCountProvider).valueOrNull ?? 0;
 
-    final feitas = canteiros.map((c) => c.feita).toList();
     final idade = _abrindo == null ? 99 : _quadro - _abrindo!.quadro;
-    final falta = feitas.where((f) => !f).length;
+    final marcado = _ultimoMarcado != null && _quadro - _quadroMarcado < 14 ? _ultimoMarcado : null;
     final fala = idade < 14
         ? 'Abriu mais uma flor!'
-        : canteiros.isEmpty
-            ? 'Nada plantado para hoje'
-            : falta == 0
-                ? 'Jardim todo aberto hoje!'
-                : falta == 1
-                    ? 'Só falta uma plantinha'
-                    : '${const ['', '', 'Duas', 'Três', 'Quatro'][falta]} plantinhas esperando';
+        : marcado != null
+            ? 'Mais uma! ${marcado.count} de ${marcado.timesPerDay}'
+            : falaDoJardim(jardim);
 
     final sala = _luzDaSala(luzes);
     final dados = _DadosHome(
       canteiros: canteiros,
-      feitas: feitas,
+      jardim: jardim,
+      missoesHoje: missoesHoje,
       fala: fala,
       hora: hourFormatter.format(agora),
       data: DateFormat("EEEE, d 'de' MMMM", 'pt_BR').format(agora),
@@ -152,7 +174,9 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
             layout: layout,
             bichos: JardimVivo.instancia.naCena(),
             quadro: _quadro,
-            feitas: feitas,
+            feitas: jardim.feitas,
+            meias: jardim.meias,
+            abertas: jardim.abertas,
             abrindo: _abrindo,
             semMovimento: _semMovimento,
             salaAcesa: sala?.state == LightState.on,
@@ -168,6 +192,7 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
                   cena: cena,
                   quadro: _quadro,
                   aoTocar: _tocarMissao,
+                  aoTocarHabito: _tocarHabito,
                   ir: _ir,
                   alternarLuz: _alternarLuz,
                 )
@@ -176,6 +201,7 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
                   cena: cena,
                   quadro: _quadro,
                   aoTocar: _tocarMissao,
+                  aoTocarHabito: _tocarHabito,
                   ir: _ir,
                   alternarLuz: _alternarLuz,
                 );
@@ -200,7 +226,8 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
 class _DadosHome {
   const _DadosHome({
     required this.canteiros,
-    required this.feitas,
+    required this.jardim,
+    required this.missoesHoje,
     required this.fala,
     required this.hora,
     required this.data,
@@ -214,8 +241,14 @@ class _DadosHome {
     required this.cartaNova,
   });
 
+  /// Missões de hoje (coluna Missões do computador).
   final List<Canteiro> canteiros;
-  final List<bool> feitas;
+
+  /// Hábitos de hoje: as flores do jardim.
+  final JardimDoDia jardim;
+
+  /// Quantas missões vencem hoje (ou já venceram).
+  final int missoesHoje;
   final String fala;
   final String hora;
   final String data;
@@ -234,6 +267,29 @@ class _DadosHome {
 }
 
 typedef _AoTocar = Future<void> Function(int canteiro, Canteiro c);
+typedef _AoTocarHabito = Future<void> Function(int canteiro, Habito h);
+
+/// O que o BMO diz embaixo do rosto, a partir dos hábitos de hoje.
+String falaDoJardim(JardimDoDia j) {
+  final h = j.habitos;
+  if (h.isEmpty) return 'Nenhum hábito para hoje';
+  final faltam = h.where((x) => !x.done && !x.skipped).toList();
+  if (faltam.isEmpty) return 'Jardim todo aberto hoje!';
+  if (faltam.length == 1) {
+    final f = faltam.first;
+    if (f.timesPerDay > 1 && f.count > 0) {
+      return f.falta == 1 ? 'Só falta mais uma de ${f.title}' : 'Faltam ${f.falta} de ${f.title}';
+    }
+    return 'Só falta ${f.title}';
+  }
+  // "Flores" só quando todo hábito de hoje tem flor (até 4); com mais, fala
+  // em hábitos, porque do 5º em diante eles não estão no jardim.
+  if (h.length <= 4) {
+    return '${const ['', '', 'Duas', 'Três', 'Quatro'][faltam.length]} flores esperando';
+  }
+  const nomes = ['', '', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete', 'Oito', 'Nove', 'Dez'];
+  return faltam.length < nomes.length ? '${nomes[faltam.length]} hábitos esperando' : '${faltam.length} hábitos esperando';
+}
 
 String _quandoEvento(CalendarEvent e) {
   final agora = DateTime.now();
@@ -269,6 +325,7 @@ class _Iphone extends StatelessWidget {
     required this.cena,
     required this.quadro,
     required this.aoTocar,
+    required this.aoTocarHabito,
     required this.ir,
     required this.alternarLuz,
   });
@@ -277,6 +334,7 @@ class _Iphone extends StatelessWidget {
   final PixelGrid cena;
   final int quadro;
   final _AoTocar aoTocar;
+  final _AoTocarHabito aoTocarHabito;
   final void Function(String) ir;
   final void Function(LightDevice) alternarLuz;
 
@@ -327,19 +385,30 @@ class _Iphone extends StatelessWidget {
                           child: Text(dados.fala,
                               textAlign: TextAlign.center, style: TelinhaText.fala),
                         ),
-                        const SizedBox(height: 2),
-                        for (var i = 0; i < dados.canteiros.length; i++)
-                          _LinhaMissao(
-                            canteiro: dados.canteiros[i],
-                            ocupada: dados.concluindo.contains(dados.canteiros[i].task.id),
-                            aoTocar: () => aoTocar(i, dados.canteiros[i]),
+                        const SizedBox(height: 4),
+                        _CabecalhoHabitos(ir: ir),
+                        for (var i = 0; i < dados.jardim.habitos.length; i++)
+                          _LinhaHabito(
+                            habito: dados.jardim.habitos[i],
+                            flor: i < kOrdemFlores.length ? kOrdemFlores[i] : null,
+                            aoTocar: () => aoTocarHabito(i, dados.jardim.habitos[i]),
                           ),
-                        if (dados.canteiros.isEmpty)
+                        if (dados.jardim.habitos.isEmpty)
                           _BotaoTexto(
-                            texto: 'Abrir Missões',
-                            aoTocar: () => ir('/missoes'),
+                            texto: 'Criar um hábito',
+                            aoTocar: () => ir('/habitos'),
                           ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
+                        // As missões saíram do jardim, mas continuam a um toque.
+                        _Chip(
+                          icone: kIcones['missoes']!,
+                          corIcone: TelinhaColors.amarelo,
+                          texto: dados.missoesHoje == 0
+                              ? 'Missões: nada para hoje'
+                              : 'Missões: ${dados.missoesHoje} ${dados.missoesHoje == 1 ? 'para hoje' : 'hoje'}',
+                          aoTocar: () => ir('/missoes'),
+                        ),
+                        const SizedBox(height: 10),
                         Row(
                           children: [
                             Expanded(
@@ -474,6 +543,7 @@ class _Computador extends StatelessWidget {
     required this.cena,
     required this.quadro,
     required this.aoTocar,
+    required this.aoTocarHabito,
     required this.ir,
     required this.alternarLuz,
   });
@@ -483,6 +553,7 @@ class _Computador extends StatelessWidget {
   final PixelGrid cena;
   final int quadro;
   final _AoTocar aoTocar;
+  final _AoTocarHabito aoTocarHabito;
   final void Function(String) ir;
   final void Function(LightDevice) alternarLuz;
 
@@ -516,6 +587,7 @@ class _Computador extends StatelessWidget {
               cena: cena,
               quadro: quadro,
               aoTocar: aoTocar,
+              aoTocarHabito: aoTocarHabito,
               ir: ir,
               alternarLuz: alternarLuz,
             ),
@@ -531,6 +603,7 @@ class _Computador extends StatelessWidget {
                 children: [
                   PixelTeclaLarga(rotulo: 'Início', icone: kIcones['inicio']!, ativa: true, aoTocar: () {}),
                   PixelTeclaLarga(rotulo: 'Missões', icone: kIcones['missoes']!, aoTocar: () => ir('/missoes')),
+                  PixelTeclaLarga(rotulo: 'Hábitos', icone: kIcones['habitos']!, aoTocar: () => ir('/habitos')),
                   PixelTeclaLarga(rotulo: 'Calendário', icone: kIcones['cal']!, aoTocar: () => ir('/calendario')),
                   PixelTeclaLarga(rotulo: 'Chat', icone: kIcones['chat']!, aoTocar: () => ir('/chat')),
                   PixelTeclaLarga(rotulo: 'Falar', icone: kIcones['mic']!, grande: true, aoTocar: () => ir('/chat')),
@@ -556,6 +629,7 @@ class _TelaComputador extends StatelessWidget {
     required this.cena,
     required this.quadro,
     required this.aoTocar,
+    required this.aoTocarHabito,
     required this.ir,
     required this.alternarLuz,
   });
@@ -565,6 +639,7 @@ class _TelaComputador extends StatelessWidget {
   final PixelGrid cena;
   final int quadro;
   final _AoTocar aoTocar;
+  final _AoTocarHabito aoTocarHabito;
   final void Function(String) ir;
   final void Function(LightDevice) alternarLuz;
 
@@ -652,12 +727,34 @@ class _TelaComputador extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 34),
-            child: Wrap(
-              spacing: 40,
+            child: LayoutBuilder(builder: (context, box) {
+              // Quatro colunas lado a lado quando cabem (tela cheia); senão,
+              // duas por linha, como antes.
+              const espaco = 32.0;
+              final quatro = box.maxWidth >= 4 * 235 + 3 * espaco;
+              final largura = quatro ? (box.maxWidth - 3 * espaco) / 4 : 290.0;
+              return Wrap(
+              spacing: quatro ? espaco : 40,
               runSpacing: 12,
               children: [
                 _Secao(
-                  titulo: 'Hoje',
+                  titulo: 'Hábitos',
+                  largura: largura,
+                  acao: ('ver todos', () => ir('/habitos')),
+                  filhos: [
+                    for (var i = 0; i < dados.jardim.habitos.length; i++)
+                      _LinhaHabito(
+                        habito: dados.jardim.habitos[i],
+                        flor: i < kOrdemFlores.length ? kOrdemFlores[i] : null,
+                        aoTocar: () => aoTocarHabito(i, dados.jardim.habitos[i]),
+                      ),
+                    if (dados.jardim.habitos.isEmpty)
+                      _BotaoTexto(texto: 'Criar um hábito', aoTocar: () => ir('/habitos')),
+                  ],
+                ),
+                _Secao(
+                  titulo: 'Missões',
+                  largura: largura,
                   filhos: [
                     for (var i = 0; i < dados.canteiros.length; i++)
                       _LinhaMissao(
@@ -671,6 +768,7 @@ class _TelaComputador extends StatelessWidget {
                 ),
                 _Secao(
                   titulo: 'Agenda',
+                  largura: largura,
                   filhos: [
                     for (final e in dados.eventos)
                       _LinhaSimples(
@@ -684,6 +782,7 @@ class _TelaComputador extends StatelessWidget {
                 ),
                 _Secao(
                   titulo: 'Casa',
+                  largura: largura,
                   filhos: [
                     for (final l in dados.luzes)
                       _LinhaLuz(luz: l, aoTocar: () => alternarLuz(l)),
@@ -692,7 +791,8 @@ class _TelaComputador extends StatelessWidget {
                   ],
                 ),
               ],
-            ),
+              );
+            }),
           ),
               ],
             ),
@@ -797,21 +897,49 @@ class _CampoEscreverState extends ConsumerState<_CampoEscrever> {
 }
 
 class _Secao extends StatelessWidget {
-  const _Secao({required this.titulo, required this.filhos});
+  const _Secao({required this.titulo, required this.filhos, this.largura = 290, this.acao});
 
   final String titulo;
   final List<Widget> filhos;
+  final double largura;
+
+  /// Link pequeno à direita do título ("ver todos").
+  final (String, VoidCallback)? acao;
 
   @override
   Widget build(BuildContext context) {
+    final a = acao;
     return SizedBox(
-      width: 290,
+      width: largura,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
-            header: true,
-            child: Text(titulo, style: TelinhaText.fala.copyWith(fontSize: 30)),
+          // Altura fixa: com ou sem o link, os quatro títulos ficam na mesma linha.
+          SizedBox(
+            height: 40,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(titulo, style: TelinhaText.fala.copyWith(fontSize: 30)),
+                  ),
+                ),
+                if (a != null)
+                  Semantics(
+                    button: true,
+                    child: InkWell(
+                      onTap: a.$2,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                        child: Text(a.$1, style: TelinhaText.corpo(size: 15, color: TelinhaColors.azulTexto)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 6),
           ...filhos,
@@ -836,7 +964,7 @@ class _Cena extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       image: true,
-      label: 'Rosto na tela: dois olhos e um sorriso de onde crescem as plantas das missões de hoje',
+      label: 'Rosto na tela: dois olhos e um sorriso de onde crescem as flores dos hábitos de hoje',
       child: CustomPaint(
         painter: PixelGridPainter(grid: cena, palette: kScenePalette, version: versao, fit: fit),
       ),
@@ -941,6 +1069,94 @@ class _LinhaMissao extends StatelessWidget {
               const SizedBox(width: 8),
               Text(_prazo(canteiro),
                   style: TelinhaText.corpo(size: 15, color: TelinhaColors.textoSuave)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Hábitos de hoje" com o link para a tela Hábitos (iPhone).
+class _CabecalhoHabitos extends StatelessWidget {
+  const _CabecalhoHabitos({required this.ir});
+
+  final void Function(String) ir;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text('HÁBITOS DE HOJE',
+                style: TelinhaText.corpo(size: 12.5, weight: FontWeight.w800, color: TelinhaColors.textoSuave)),
+          ),
+        ),
+        TextButton(
+          onPressed: () => ir('/habitos'),
+          child: Text('ver todos', style: TelinhaText.corpo(size: 14, color: TelinhaColors.azulTexto)),
+        ),
+      ],
+    );
+  }
+}
+
+/// Um hábito de hoje na Home: um toque marca +1, segurar abre o menu.
+class _LinhaHabito extends ConsumerWidget {
+  const _LinhaHabito({required this.habito, required this.flor, required this.aoTocar});
+
+  final Habito habito;
+
+  /// Qual flor ele é no jardim (nulo do 5º em diante).
+  final String? flor;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final h = habito;
+    final direita = estadoCurto(h);
+    return Semantics(
+      button: !h.done,
+      checked: h.done,
+      label: h.timesPerDay > 1 ? '${h.title}, ${h.count} de ${h.timesPerDay}' : h.title,
+      child: InkWell(
+        onTap: h.done ? null : aoTocar,
+        onLongPress: () => abrirMenuHabito(context, ref, h),
+        child: SizedBox(
+          height: 47,
+          child: Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: h.done ? TelinhaColors.verde : TelinhaColors.caixa,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Center(
+                  child: h.done
+                      ? PixelIcon(kIcones['marca']!, color: TelinhaColors.contorno, cell: 2.2)
+                      : FlorMini(flor: flor, estado: h.flor, cell: 1.5),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ExcludeSemantics(
+                  child: Text(h.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TelinhaText.corpo()),
+                ),
+              ),
+              if (h.timesPerDay > 1 && !h.skipped) ...[
+                const SizedBox(width: 8),
+                BolinhasHabito(feitas: h.count, total: h.timesPerDay, tamanho: 7),
+              ],
+              if (direita.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                ExcludeSemantics(
+                  child: Text(direita, style: TelinhaText.corpo(size: 15, color: TelinhaColors.textoSuave)),
+                ),
+              ],
             ],
           ),
         ),
