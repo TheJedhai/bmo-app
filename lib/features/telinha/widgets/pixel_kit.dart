@@ -21,12 +21,13 @@ import '../telinha_data.dart';
 // ------------------------------------------------------------------
 
 class PixelCores {
-  // Com kTelaMenta (teste de 28/12) a parte de baixo é verde-menta #C0FFCC:
-  // o texto "creme" vira verde-escuro e as caixas, um menta mais forte.
-  static const fundoItem = kTelaMenta ? Color(0xFFA6EBB5) : Color(0xFF1B1745); // botões e campos
-  static const destaque = kTelaMenta ? Color(0xFF8FDDA2) : Color(0xFF3A3180); // item aberto / pedido
-  static const roxo = kTelaMenta ? Color(0xFF59B29B) : Color(0xFF5B50B8);
-  static const lilas = kTelaMenta ? Color(0xFF3E7A66) : Color(0xFFC9C2F2);
+  // Cores na parte de baixo da tela; os tons do fundo ficam em CoresTela
+  // (bmo_theme.dart). Com kTelaMenta (teste do menta, desligado) o texto
+  // "creme" vira verde-escuro e as caixas, um menta mais forte.
+  static const fundoItem = kTelaMenta ? Color(0xFFA6EBB5) : CoresTela.caixa; // botões e campos
+  static const destaque = kTelaMenta ? Color(0xFF8FDDA2) : CoresTela.destaque; // item aberto / pedido
+  static const roxo = kTelaMenta ? Color(0xFF59B29B) : CoresTela.borda;
+  static const lilas = kTelaMenta ? Color(0xFF3E7A66) : CoresTela.suave;
   static const lilasClaro = Color(0xFFE4DEFF);
   /// Texto principal na tela.
   static const creme = kTelaMenta ? Color(0xFF143A31) : Color(0xFFFFF1D6);
@@ -45,7 +46,7 @@ class PixelCores {
   static const perigo = kTelaMenta ? Color(0xFFC2412D) : Color(0xFFFF9B8A);
   static const rosa = Color(0xFFFF8FB1);
   static const azul = Color(0xFF7CCBFF);
-  static const forado = kTelaMenta ? Color(0xFF7FB29A) : Color(0xFF9C92DC);
+  static const forado = kTelaMenta ? Color(0xFF7FB29A) : CoresTela.fora;
 }
 
 /// Letras usadas nos ícones daqui.

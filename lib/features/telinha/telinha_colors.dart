@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/bmo_theme.dart' show kTelaMenta;
+import '../../core/theme/bmo_theme.dart' show kTelaMenta, CoresTela;
 
-export '../../core/theme/bmo_theme.dart' show kTelaMenta;
+export '../../core/theme/bmo_theme.dart' show kTelaMenta, CoresTela;
 
 /// Paleta da Home Pixel (rework visual, 27/12/2026).
 ///
@@ -18,20 +18,20 @@ class TelinhaColors {
   static const teclaAtiva = Color(0xFFFFF1D6);
   static const teclaTinta = Color(0xFF143A31); // ícones e rótulos das teclas
   static const amarelo = Color(0xFFFFD25E);
-  // Parte de baixo da tela (teste do menta em 28/12; kTelaMenta volta ao roxo).
-  static const tela = kTelaMenta ? Color(0xFFC0FFCC) : Color(0xFF2C2568);
-  static const caixa = kTelaMenta ? Color(0xFFA6EBB5) : Color(0xFF1B1745); // campos e cartões na tela
+  // Parte de baixo da tela: a cor fica em CoresTela (bmo_theme.dart).
+  static const tela = kTelaMenta ? Color(0xFFC0FFCC) : CoresTela.fundo;
+  static const caixa = kTelaMenta ? Color(0xFFA6EBB5) : CoresTela.caixa; // campos e cartões na tela
   static const rosto = Color(0xFF1B1745);
   static const contorno = Color(0xFF14112F);
   // Texto na parte de baixo da tela.
   static const texto = kTelaMenta ? Color(0xFF143A31) : Color(0xFFFFF1D6);
-  static const textoSuave = kTelaMenta ? Color(0xFF3E7A66) : Color(0xFFC9C2F2);
+  static const textoSuave = kTelaMenta ? Color(0xFF3E7A66) : CoresTela.suave;
   // Texto em cima do céu (relógio, data): sempre claro.
   static const textoCeu = Color(0xFFFFF1D6);
   static const textoCeuSuave = Color(0xFFC9C2F2);
   static const amareloTexto = kTelaMenta ? Color(0xFF9A6A00) : Color(0xFFFFD25E);
   static const azulTexto = kTelaMenta ? Color(0xFF1F6FB0) : Color(0xFF7CCBFF);
-  static const roxo = kTelaMenta ? Color(0xFF59B29B) : Color(0xFF5B50B8);
+  static const roxo = kTelaMenta ? Color(0xFF59B29B) : CoresTela.borda;
   static const verde = Color(0xFF6BE39A);
   static const azul = Color(0xFF7CCBFF);
   static const coral = Color(0xFFFF7A59);
@@ -39,7 +39,7 @@ class TelinhaColors {
 
 /// Letra → cor dos sprites da cena (mesmas letras do desenho).
 const kScenePalette = <String, Color>{
-  'n': kTelaMenta ? Color(0xFFC0FFCC) : Color(0xFF2C2568), // chão (embaixo do sorriso)
+  'n': kTelaMenta ? Color(0xFFC0FFCC) : CoresTela.fundo, // chão (embaixo do sorriso)
   'L': kTelaMenta ? Color(0xFF59B29B) : Color(0xFFFFF1D6), // linha do sorriso-chão
   'm': Color(0xFF5B50B8),
   'd': Color(0xFF2FA377),
