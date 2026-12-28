@@ -17,6 +17,7 @@ import '../../features/coding/presentation/coding_screen.dart';
 import '../../features/telinha/telinha_home_screen.dart';
 import '../../features/telinha/telas/pixel_calendario_screen.dart';
 import '../../features/telinha/telas/pixel_missoes_screen.dart';
+import '../../features/telinha/telas/pixel_noticias_screen.dart';
 import '../../features/telinha/widgets/pixel_chassis.dart';
 import '../../features/vault/presentation/vault_screen.dart';
 import '../events/events_provider.dart';
@@ -241,7 +242,10 @@ final List<RouteBase> appRoutes = [
       // do artigo. Sem id (link puro ou id inválido) = lista normal.
       final articleId =
           int.tryParse(state.uri.queryParameters['article'] ?? '');
-      return _buildFeaturePage(RssScreen(articleId: articleId), state);
+      return _buildFeaturePage(
+          kHomePixel ? PixelNoticiasScreen(articleId: articleId) : RssScreen(articleId: articleId),
+          state,
+      );
     },
   ),
   GoRoute(
