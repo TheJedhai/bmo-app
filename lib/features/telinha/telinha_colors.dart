@@ -78,3 +78,47 @@ class TelinhaText {
     );
   }
 }
+
+// ------------------------------------------------------------------
+// Céu que muda com o horário (pedido do Jedhai em 28/12/2026)
+// ------------------------------------------------------------------
+
+/// Cor do céu em cada hora do dia; entre duas marcas a cor vai mudando
+/// minuto a minuto. Noite fica no roxo escuro de sempre.
+const _marcasDoCeu = <(double, Color)>[
+  (0, Color(0xFF1B1745)),
+  (4.5, Color(0xFF1B1745)),
+  (6, Color(0xFF6B4FA0)), // amanhecer
+  (7.5, Color(0xFF3F86D9)), // dia
+  (16.5, Color(0xFF3F86D9)),
+  (18, Color(0xFF9C4F8A)), // entardecer
+  (19.5, Color(0xFF1B1745)),
+  (24, Color(0xFF1B1745)),
+];
+
+double _horaDecimal(DateTime t) => t.hour + t.minute / 60;
+
+Color corDoCeu(DateTime agora) {
+  final h = _horaDecimal(agora);
+  for (var i = 1; i < _marcasDoCeu.length; i++) {
+    final (h1, c1) = _marcasDoCeu[i];
+    if (h <= h1) {
+      final (h0, c0) = _marcasDoCeu[i - 1];
+      final t = h1 == h0 ? 0.0 : (h - h0) / (h1 - h0);
+      return Color.lerp(c0, c1, t)!;
+    }
+  }
+  return _marcasDoCeu.last.$2;
+}
+
+/// Momento do dia para os enfeites do céu: estrelas e lua de noite, sol e
+/// nuvens de dia.
+enum MomentoDoCeu { noite, amanhecer, dia, entardecer }
+
+MomentoDoCeu momentoDoCeu(DateTime agora) {
+  final h = _horaDecimal(agora);
+  if (h < 5 || h >= 19.5) return MomentoDoCeu.noite;
+  if (h < 7) return MomentoDoCeu.amanhecer;
+  if (h < 17) return MomentoDoCeu.dia;
+  return MomentoDoCeu.entardecer;
+}

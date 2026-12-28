@@ -13,6 +13,7 @@ import '../providers/agent_chat_providers.dart';
 import 'agent_input.dart';
 import 'agent_message_list.dart';
 import 'agent_session_list.dart';
+import '../../telinha/telinha_chat_ponte.dart';
 import '../../telinha/widgets/pixel_kit.dart';
 
 /// Com `--dart-define=HOME_PIXEL=true` o Chat usa o desenho Pixel do quadro
@@ -82,6 +83,14 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       _autoOpenDaily(ref.watch(dailyAgentSessionsProvider).valueOrNull);
     }
 
+    if (projectId == null) {
+      // Mensagem escrita na Home: manda assim que a conversa estiver aberta.
+      ref.watch(mensagemDaHomeProvider);
+      ref.watch(selectedAgentSessionProvider(null));
+      ref.watch(agentConversationProvider(null));
+      WidgetsBinding.instance.addPostFrameCallback((_) => _enviarDaHome());
+    }
+
     if (_pixel) return _buildPixel(isMobile, projectId);
 
     return Scaffold(
@@ -143,6 +152,27 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     );
   }
 
+
+  /// Envia a mensagem que ficou guardada pela Home, uma vez só, quando a
+  /// lista do dia já chegou, a conversa do dia já foi escolhida e o
+  /// histórico já carregou.
+  void _enviarDaHome() {
+    if (!mounted) return;
+    final texto = ref.read(mensagemDaHomeProvider);
+    if (texto == null || texto.trim().isEmpty) return;
+    final dia = ref.read(dailyAgentSessionsProvider);
+    if (!dia.hasValue) return;
+    final selecionada = ref.read(selectedAgentSessionProvider(null));
+    if (selecionada == null && (dia.value ?? const []).isNotEmpty) return;
+    final conversa = ref.read(agentConversationProvider(null));
+    if (selecionada != null && conversa.sessionId != selecionada) return;
+    if (conversa.loadingHistory ||
+        conversa.status == AgentConversationStatus.streaming) {
+      return;
+    }
+    ref.read(mensagemDaHomeProvider.notifier).state = null;
+    ref.read(agentConversationProvider(null).notifier).send(texto);
+  }
 
   /// Nome da conversa aberta (do dia ou não), para o botão de cima.
   String _tituloAtual(int? projectId) {

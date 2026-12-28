@@ -33,6 +33,10 @@ const kMini = [
   ['.w.', 'wyw', '.w.', '.g.', '.g.'],
   ['y.y', '.y.', '.g.', '.g.'],
 ];
+/// Caixa de correio com a bandeirinha abaixada (nenhuma notícia para ler).
+const kCorreioBaixo = ['..............', '..yyyyyyy.....', '.yyyyyyyyy....', 'yyyyyyyyyyy...', 'yywwwwwyyyyooo', 'yywxxxwyyyy.oo', 'yywwwwwyyyy...', 'yyyyyyyyyyy...', 'kkkkkkkkkkk...', '....kkk.......', '....kkk.......', '....kkk.......', '....kkk.......'];
+const kSol = ['....y....', '.y..y..y.', '..yyyyy..', '..yyyyy..', 'yyyyyyyyy', '..yyyyy..', '..yyyyy..', '.y..y..y.', '....y....'];
+const kNuvem = ['...wwww...', '.wwwwwwww.', 'wwwwwwwwww'];
 const kCorreio = ['............oo', '..yyyyyyy...oo', '.yyyyyyyyy..o.', 'yyyyyyyyyyy.o.', 'yywwwwwyyyyoo.', 'yywxxxwyyyy...', 'yywwwwwyyyy...', 'yyyyyyyyyyy...', 'kkkkkkkkkkk...', '....kkk.......', '....kkk.......', '....kkk.......', '....kkk.......'];
 const kCavalete = ['.......k.......', '.kkkkkkkkkkkkk.', '.kbbbbbbbbbbbk.', '.kbbbbbbbyybbk.', '.kbbbbbbbyybbk.', '.kbbbgbbbbbbbk.', '.kbbgggbbbgbbk.', '.kbgggggbgggbk.', '.kgggggggggggk.', '.kkkkkkkkkkkkk.', '....k..k..k....', '...k...k...k...', '..k....k....k..'];
 const kComputador = ['.vvvvvvvvvvvvv.', 'vvvvvvvvvvvvvvv', 'vvxxxxxxxxxxxvv', 'vvxgxxxxxxxxxvv', 'vvxxgxxxxxxxxvv', 'vvxgxxgggxxxxvv', 'vvxxxxxxxxxxxvv', 'vvvvvvvvvvvvvvv', '.vvvvvvvvvvvvv.', '.....mmmmm.....', '..ccccccccccc..', '.cccccccccccccc'];

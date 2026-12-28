@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,10 +15,12 @@ import '../home_devices/data/device.dart';
 import '../home_devices/providers/devices_providers.dart';
 import '../routines/providers/routines_providers.dart';
 import '../routines/widgets/presence_button.dart';
+import '../rss/data/rss_providers.dart';
 import 'pixel/face_scene.dart';
 import 'pixel/pixel_grid.dart';
 import 'pixel/sprites.dart';
 import 'telinha_colors.dart';
+import 'telinha_chat_ponte.dart';
 import 'telinha_data.dart';
 import 'widgets/pixel_teclas.dart';
 
@@ -94,6 +97,7 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
     final eventos = ref.watch(upcomingEventsProvider(3)).valueOrNull ?? const [];
     final presenca = ref.watch(presenceControllerProvider).valueOrNull;
     final features = ref.watch(enabledFeaturesProvider);
+    final naoLidas = ref.watch(unreadCountProvider).valueOrNull ?? 0;
 
     final feitas = canteiros.map((c) => c.feita).toList();
     final idade = _abrindo == null ? 99 : _quadro - _abrindo!.quadro;
@@ -121,6 +125,8 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
       eventos: eventos,
       coding: features.contains('coding'),
       concluindo: _concluindo,
+      ceu: corDoCeu(agora),
+      cartaNova: naoLidas > 0,
     );
 
     return Material(
@@ -135,6 +141,9 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
             abrindo: _abrindo,
             semMovimento: _semMovimento,
             salaAcesa: sala?.state == LightState.on,
+            soCasaENoticias: true,
+            cartaNova: naoLidas > 0,
+            ceu: momentoDoCeu(agora),
           );
           return computador
               ? _Computador(
@@ -184,6 +193,8 @@ class _DadosHome {
     required this.eventos,
     required this.coding,
     required this.concluindo,
+    required this.ceu,
+    required this.cartaNova,
   });
 
   final List<Canteiro> canteiros;
@@ -197,6 +208,12 @@ class _DadosHome {
   final List<CalendarEvent> eventos;
   final bool coding;
   final Set<int> concluindo;
+
+  /// Cor do céu agora (muda com o horário).
+  final Color ceu;
+
+  /// Há notícia para ler: a bandeirinha da caixa de correio fica levantada.
+  final bool cartaNova;
 }
 
 typedef _AoTocar = Future<void> Function(int canteiro, Canteiro c);
@@ -207,7 +224,9 @@ String _quandoEvento(CalendarEvent e) {
   final dia = DateTime(
       e.occurrenceDate.year, e.occurrenceDate.month, e.occurrenceDate.day);
   final diff = dia.difference(hoje).inDays;
-  final hora = e.allDay ? '' : (e.startTime ?? '');
+  final bruta = e.allDay ? '' : (e.startTime ?? '');
+  // O servidor manda "19:00:00"; aqui basta "19:00".
+  final hora = bruta.length > 5 ? bruta.substring(0, 5) : bruta;
   if (diff <= 0) return hora.isEmpty ? 'hoje' : hora;
   if (diff == 1) return hora.isEmpty ? 'amanhã' : 'amanhã, $hora';
   return DateFormat('d/M', 'pt_BR').format(dia);
@@ -266,7 +285,7 @@ class _Iphone extends StatelessWidget {
               child: Column(
                 children: [
                   Container(
-                    color: TelinhaColors.rosto,
+                    color: dados.ceu,
                     child: AspectRatio(
                       aspectRatio: 90 / 74,
                       child: Stack(
@@ -339,7 +358,7 @@ class _Iphone extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        _Lugares(coding: dados.coding, ir: ir),
+                        _Lugares(coding: dados.coding, cartaNova: dados.cartaNova, ir: ir),
                       ],
                     ),
                   ),
@@ -368,16 +387,17 @@ class _Iphone extends StatelessWidget {
 
 /// Os lugares do jardim (iPhone): atalhos para as outras telas.
 class _Lugares extends StatelessWidget {
-  const _Lugares({required this.coding, required this.ir});
+  const _Lugares({required this.coding, required this.cartaNova, required this.ir});
 
   final bool coding;
+  final bool cartaNova;
   final void Function(String) ir;
 
   @override
   Widget build(BuildContext context) {
     final itens = <(String, List<String>, VoidCallback)>[
       ('Casa', kCasa, () => ir('/casa')),
-      ('Notícias', kCorreio, () => ir('/noticias')),
+      ('Notícias', cartaNova ? kCorreio : kCorreioBaixo, () => ir('/noticias')),
       ('Galeria', kCavalete, () => ir('/galeria')),
       if (coding) ('Coding', kComputador, () => ir('/coding')),
       ('Cofre', kBau, () => ir('/cofre')),
@@ -449,10 +469,25 @@ class _Computador extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(26, 26, 12, 26),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    // A tela vai até embaixo, como nas outras telas. Em janela muito baixa
+    // o conteúdo da tela rola por dentro; abaixo de 640 px a página rola.
+    return LayoutBuilder(builder: (context, box) {
+      final altura = math.max(640.0, box.maxHeight);
+      return SingleChildScrollView(
+        child: SizedBox(
+          height: altura,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(26, 26, 12, 26),
+            child: _conteudo(),
+          ),
+        ),
+      );
+    });
+  }
+
+  Widget _conteudo() {
+    return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // A tela ocupa tudo menos a coluna das teclas.
           Expanded(
@@ -467,7 +502,7 @@ class _Computador extends StatelessWidget {
           ),
           SizedBox(
             width: 124,
-            child: Padding(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.only(left: 12, top: 4),
               child: Wrap(
                 alignment: WrapAlignment.center,
@@ -490,7 +525,6 @@ class _Computador extends StatelessWidget {
             ),
           ),
         ],
-      ),
     );
   }
 }
@@ -557,17 +591,12 @@ class _TelaComputador extends StatelessWidget {
                 children: [
                   Positioned.fill(
                     child: ColoredBox(
-                      color: TelinhaColors.rosto,
+                      color: dados.ceu,
                       child: _Cena(cena: cena, versao: quadro, fit: PixelFit.cover),
                     ),
                   ),
-                  lugar('Notícias', '/noticias', LayoutCena.lugares['noticias']!, 14),
-                  lugar('Galeria', '', LayoutCena.lugares['galeria']!, 15,
-                      acao: () => ir('/galeria')),
-                  if (dados.coding)
-                    lugar('Coding', '/coding', LayoutCena.lugares['coding']!, 15),
-                  lugar('Casa', '/casa', LayoutCena.lugares['casa']!, 24),
-                  lugar('Cofre', '/cofre', LayoutCena.lugares['cofre']!, 15),
+                  lugar('Notícias', '/noticias', LayoutCena.lugaresHome['noticias']!, 14),
+                  lugar('Casa', '/casa', LayoutCena.lugaresHome['casa']!, 24),
                   Positioned(
                     left: 34,
                     top: 30,
@@ -586,6 +615,10 @@ class _TelaComputador extends StatelessWidget {
               );
             }),
           ),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
             child: Semantics(
@@ -639,33 +672,103 @@ class _TelaComputador extends StatelessWidget {
               ],
             ),
           ),
+              ],
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(34, 14, 34, 24),
-            child: Material(
-              color: TelinhaColors.rosto,
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => ir('/chat'),
-                child: SizedBox(
-                  height: 52,
-                  child: Row(
-                    children: [
-                      const SizedBox(width: 20),
-                      Text('>', style: TelinhaText.fala.copyWith(fontSize: 26, color: TelinhaColors.amarelo)),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text('Escreva ou aperte o botão amarelo para falar',
-                            overflow: TextOverflow.ellipsis,
-                            style: TelinhaText.corpo(size: 17, weight: FontWeight.w500, color: TelinhaColors.textoSuave)),
-                      ),
-                    ],
-                  ),
+            child: _CampoEscrever(ir: ir),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Campo "Escreva" da Home: dá para escrever aqui mesmo. Ao enviar, o
+/// texto vai para o Chat, que abre já mandando a mensagem.
+class _CampoEscrever extends ConsumerStatefulWidget {
+  const _CampoEscrever({required this.ir});
+
+  final void Function(String) ir;
+
+  @override
+  ConsumerState<_CampoEscrever> createState() => _CampoEscreverState();
+}
+
+class _CampoEscreverState extends ConsumerState<_CampoEscrever> {
+  final _texto = TextEditingController();
+
+  @override
+  void dispose() {
+    _texto.dispose();
+    super.dispose();
+  }
+
+  void _enviar() {
+    final t = _texto.text.trim();
+    if (t.isEmpty) return;
+    ref.read(mensagemDaHomeProvider.notifier).state = t;
+    _texto.clear();
+    widget.ir('/chat');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: TelinhaColors.rosto,
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        height: 52,
+        child: Row(
+          children: [
+            const SizedBox(width: 20),
+            ExcludeSemantics(
+              child: Text('>', style: TelinhaText.fala.copyWith(fontSize: 26, color: TelinhaColors.amarelo)),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: TextField(
+                controller: _texto,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _enviar(),
+                cursorColor: TelinhaColors.amarelo,
+                style: TelinhaText.corpo(size: 17, weight: FontWeight.w500),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  border: InputBorder.none,
+                  hintText: 'Escreva ou aperte o botão amarelo para falar',
+                  hintStyle: TelinhaText.corpo(size: 17, weight: FontWeight.w500, color: TelinhaColors.textoSuave),
                 ),
               ),
             ),
-          ),
-        ],
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _texto,
+              builder: (context, v, _) => v.text.trim().isEmpty
+                  ? const SizedBox(width: 12)
+                  : Padding(
+                      padding: const EdgeInsets.only(left: 8, right: 6),
+                      child: Semantics(
+                        button: true,
+                        label: 'Enviar',
+                        child: Material(
+                          color: TelinhaColors.verde,
+                          borderRadius: BorderRadius.circular(12),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: _enviar,
+                            child: const SizedBox(
+                              width: 54,
+                              height: 40,
+                              child: Center(child: Icon(Icons.send_rounded, color: TelinhaColors.contorno, size: 22)),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

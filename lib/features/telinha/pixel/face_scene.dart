@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../telinha_colors.dart';
 import 'pixel_grid.dart';
 import 'sprites.dart';
 
@@ -80,7 +81,14 @@ class LayoutCena {
     computador: true,
   );
 
-  /// Lugares do jardim no computador: sprite e posição x na cena.
+  /// Lugares da Home no computador, só a casa e a caixa de correio, lado a
+  /// lado (pedido do Jedhai em 28/12/2026). As outras telas ficam nas teclas.
+  static const lugaresHome = <String, int>{
+    'noticias': 186,
+    'casa': 203,
+  };
+
+  /// Lugares do jardim no computador como no quadro: sprite e posição x.
   static const lugares = <String, int>{
     'noticias': 13,
     'galeria': 65,
@@ -103,6 +111,9 @@ PixelGrid montarCena({
   VozEstado voz = VozEstado.quieto,
   bool semMovimento = false,
   bool salaAcesa = true,
+  bool soCasaENoticias = false,
+  bool cartaNova = true,
+  MomentoDoCeu ceu = MomentoDoCeu.noite,
 }) {
   final f = quadro;
   final buf = PixelGrid(layout.w, layout.h);
@@ -123,10 +134,23 @@ PixelGrid montarCena({
         .round();
   }
 
-  // Estrelas piscando.
-  for (var k = 0; k < layout.estrelas.length; k++) {
-    final e = layout.estrelas[k];
-    if ((f + k * 5) % 22 > 2) buf.set(e[0], e[1], k % 3 != 0 ? 'm' : 'y');
+  // Estrelas piscando (de noite todas; no amanhecer e no fim da tarde, poucas).
+  if (ceu != MomentoDoCeu.dia) {
+    for (var k = 0; k < layout.estrelas.length; k++) {
+      if (ceu != MomentoDoCeu.noite && k % 3 != 0) continue;
+      final e = layout.estrelas[k];
+      if ((f + k * 5) % 22 > 2) buf.set(e[0], e[1], k % 3 != 0 ? 'm' : 'y');
+    }
+  }
+
+  // Nuvens passando devagar durante o dia.
+  if (ceu == MomentoDoCeu.dia) {
+    final passo = semMovimento ? 0 : f ~/ 8;
+    final nuvens = layout.computador ? const [[20, 6], [120, 2], [168, 4]] : const [[6, 6], [60, 3]];
+    for (final n in nuvens) {
+      final x = (n[0] + passo) % (layout.w + 12) - 10;
+      buf.stamp(kNuvem, x, n[1]);
+    }
   }
 
   // Chão: a linha clara é o sorriso.
@@ -159,7 +183,18 @@ PixelGrid montarCena({
         desce);
   }
 
-  if (layout.computador) buf.stamp(kLua, 192, 14);
+  if (layout.computador) {
+    switch (ceu) {
+      case MomentoDoCeu.noite:
+        buf.stamp(kLua, 192, 14);
+      case MomentoDoCeu.dia:
+        buf.stamp(kSol, 192, 8);
+      case MomentoDoCeu.amanhecer:
+        buf.stamp(kSol, 22, 26);
+      case MomentoDoCeu.entardecer:
+        buf.stamp(kSol, 200, 26);
+    }
+  }
   for (final b in layout.bochechas) {
     buf.stamp(kBochecha, b[0], b[1]);
   }
@@ -172,7 +207,21 @@ PixelGrid montarCena({
     buf.stamp(sp, bx, math.max(chao(bx + 2), chao(bx + 8)) - sp.length - pulo + 1);
   }
 
-  if (layout.computador) {
+  if (layout.computador && soCasaENoticias) {
+    const minis = [[4, 0], [30, 2], [57, 3], [84, 1], [116, 0], [120, 2], [146, 1], [158, 3], [168, 0]];
+    for (final m in minis) {
+      final sp = kMini[m[1]];
+      buf.stamp(sp, m[0], chao(m[0] + 1) - sp.length + 1);
+    }
+    final correio = cartaNova ? kCorreio : kCorreioBaixo;
+    final xc = LayoutCena.lugaresHome['noticias']!;
+    buf.stamp(correio, xc, chao(xc + 7) - correio.length + 1);
+    final casa = kCasa
+        .map((l) => l.replaceAll('j', salaAcesa ? 'y' : 'r'))
+        .toList();
+    final xk = LayoutCena.lugaresHome['casa']!;
+    buf.stamp(casa, xk, chao(xk + 5) - casa.length + 1);
+  } else if (layout.computador) {
     const minis = [[4, 0], [30, 2], [57, 3], [84, 1], [116, 0], [120, 2], [146, 1], [168, 3], [224, 0]];
     for (final m in minis) {
       final sp = kMini[m[1]];
@@ -184,7 +233,7 @@ PixelGrid montarCena({
         .toList();
     buf.stamp(casa, 183, chao(188) - casa.length + 1);
     for (final l in [
-      [kCorreio, 13],
+      [cartaNova ? kCorreio : kCorreioBaixo, 13],
       [kCavalete, 65],
       [kComputador, 150],
       [kBau, 209],

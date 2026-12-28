@@ -204,7 +204,8 @@ class _PixelCabecalhoState extends State<PixelCabecalho> {
       final larg = (c.maxWidth / 4).round().clamp(60, 480).toInt();
       return Container(
         height: altura,
-        color: PixelCores.fundoItem,
+        // O céu do topo acompanha o horário, como na Home.
+        color: corDoCeu(DateTime.now()),
         child: Stack(
           clipBehavior: Clip.hardEdge,
           children: [

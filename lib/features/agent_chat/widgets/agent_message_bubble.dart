@@ -38,16 +38,21 @@ class AgentMessageBubble extends StatelessWidget {
     final isUser = message.role == AgentRole.user;
 
     if (_pixel) {
+      // Rostinho do BMO nas falas dele e a inicial (J) nas suas, como no
+      // chat antigo.
+      final rosto = ChatAvatar(
+        role: isUser ? AgentRole.user : AgentRole.assistant,
+        size: isMobile ? 30.0 : 36.0,
+      );
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: LayoutBuilder(
-          builder: (context, constraints) => Align(
-            alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-            child: ConstrainedBox(
+          builder: (context, constraints) {
+            final caixa = ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: isUser
-                    ? math.min(constraints.maxWidth * .8, isMobile ? 290.0 : 460.0)
-                    : math.min(constraints.maxWidth * .92, 560.0),
+                    ? math.min((constraints.maxWidth - 46) * .8, isMobile ? 290.0 : 460.0)
+                    : math.min((constraints.maxWidth - 46) * .92, 560.0),
               ),
               child: isUser
                   ? Container(
@@ -80,8 +85,15 @@ class AgentMessageBubble extends StatelessWidget {
                         onDeny: onDeny,
                       ),
                     ),
-            ),
-          ),
+            );
+            return Row(
+              mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+              crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              children: isUser
+                  ? [Flexible(child: caixa), const SizedBox(width: 10), rosto]
+                  : [rosto, const SizedBox(width: 10), Flexible(child: caixa)],
+            );
+          },
         ),
       );
     }
