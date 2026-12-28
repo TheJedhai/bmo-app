@@ -353,10 +353,10 @@ PixelGrid montarFaixa({
   final base = h - 6;
   // Sol e lua no arco do céu do topo, no pedaço livre entre o nome da tela e
   // o desenho da direita (para não passar por trás do texto).
-  var xMin = math.max(10, livreDesde + 6);
-  final xMax = w - math.max(10, reservaDireita + 6);
+  var xMin = math.max<int>(10, livreDesde + 6);
+  final xMax = w - math.max<int>(10, reservaDireita + 6);
   if (xMax - xMin < 40) xMin = 10;
-  carimbarAstro(buf, agora ?? DateTime.now(), xMin: xMin, xMax: xMax, yTopo: 1, yBaixo: math.max(2, base - 12));
+  carimbarAstro(buf, agora ?? DateTime.now(), xMin: xMin, xMax: xMax, yTopo: 1, yBaixo: math.max<int>(2, base - 12));
   final meio = (w - 1) / 2;
   int chao(int x) {
     final u = (x - meio) / meio;
@@ -367,7 +367,7 @@ PixelGrid montarFaixa({
   if (ceu == MomentoDoCeu.noite) {
     for (var k = 0; k < w ~/ 14; k++) {
       final x = (k * 37 + 11) % w;
-      final y = 2 + (k * 13) % math.max(3, base - 16);
+      final y = 2 + (k * 13) % math.max<int>(3, base - 16);
       if ((quadro + k * 5) % 22 > 2) buf.set(x, y, k % 3 != 0 ? 'm' : 'y');
     }
   } else if (ceu == MomentoDoCeu.dia) {
