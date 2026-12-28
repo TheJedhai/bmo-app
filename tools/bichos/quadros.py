@@ -73,35 +73,65 @@ def cao(nome,passo=PARADO,rabo=0,cabeca='lado'):
     if cabeca=='lado': g.stamp(CAO_CABECA,8,hd)
     else: g.stamp(CAO_CABECA_FRENTE,8,0)
     return pintar(nome,g.rows())
-# cheirar: cabeça desce em dois quadros até o focinho encostar no chão
+# cheirar (refeito em 28/12): a cabeça é a mesma da pose de lado, inteira,
+# só inclinada (as colunas da frente descem mais) e deslocada para baixo até o
+# focinho chegar no chão. Ombros descem 1, patas da frente dobram de leve,
+# quadril e rabo ficam no alto, rabo abanando.
 W_CAO=22
-CAO_MEIO=[        # col 9.., linhas 3..7
- '...CCCC..',
- '..CCKKKC.',
- 'EECCKXKCC',
- 'EECCKKKCN',
- '.ECCCCCC.',
-]
-CAO_CHAO=[        # col 14.., linhas 6..11: cabeça abaixada, focinho no chão
- 'CC.....',
- 'CCCC...',
- 'EECCC..',
- 'EECKKC.',
- '.ECXKCC',
- '..CKKCN',
+def inclinar(cab,desce):
+    # desce[c] = quantas linhas a coluna c da cabeça desce
+    h=len(cab)+max(desce); w=len(cab[0])
+    out=[['.']*w for _ in range(h)]
+    for y,r in enumerate(cab):
+        for x,ch in enumerate(r):
+            if ch!='.': out[y+desce[x]][x]=ch
+    # tapa buracos que a inclinação abre no meio da cabeça
+    for x in range(w):
+        col=[out[y][x] for y in range(h)]
+        ys=[y for y in range(h) if col[y]!='.']
+        if ys:
+            for y in range(ys[0],ys[-1]+1):
+                if out[y][x]=='.': out[y][x]='C'
+    return [''.join(r) for r in out]
+CAO_INCL_MEIO=inclinar(CAO_CABECA,[0,0,0,0,1,1,1,1,2])
+# cabeça inteira virada uns 45° para baixo: mesma orelha, olho, mancha e
+# focinho da pose de lado; a orelha cai, o nariz fica no canto de baixo.
+CAO_INCL_CHAO=[
+ '.CCCC...',
+ 'CCKKKC..',
+ 'ECKXKCC.',
+ 'EECKKKCC',
+ 'EECCCCCC',
+ '.EECCCCC',
+ '..ECCCCN',
 ]
 def cao_cheira(nome,fase,rabo):
     g=G(W_CAO,12)
-    pe=dict(CPE); pe['NF']=12; pe['FF']=10
-    cao_pernas(g,'n','n','longe',cpe=pe)
+    pe=dict(CPE)
+    # patas da frente dobradas de leve (joelho para trás), as de trás retas
+    def pernas(lado):
+        if lado=='longe':
+            perna(g,pe['FH'],9,'n','F','G'); perna_dobrada(g,pe['FF'],'F','G')
+        else:
+            perna(g,pe['NH'],9,'n','C','P'); perna_dobrada(g,pe['NF'],'C','P')
+    def perna_dobrada(g,x,cp,cpata):
+        # pata da frente um pouco para trás, para o peso ir para a cabeça
+        perna(g,x-1,9,'f',cp,cpata)
+    pernas('longe')
     for x,y in CAO_RABO[rabo]: g.put(x,y,'C')
     if fase=='meio':
-        g.stamp(CAO_TRONCO,0,6); g.stamp(['CCC','CCC'],12,5); g.stamp(CAO_MEIO,9,3)
+        # ombros 1 abaixo, cabeça a meio caminho
+        g.stamp(['...CCCCCCC', '..CCCCCCCC', '..CCCCCCCC'],0,6)
+        g.stamp(['CCCCCC']*3,10,7)
+        g.stamp(CAO_INCL_MEIO,9,3)
     else:
-        g.stamp(['...CCCCCCCCCCC', '..CCCCCCCCCCCCCC', '..CCCCCCCCCCCCCC'],0,6)
-        g.stamp(CAO_CHAO,14+(1 if fase=='chao1' else 0),6)
-        if fase=='chao1': g.put(14,6,'C'); g.put(14,7,'C')
-    cao_pernas(g,'n','n','perto',cpe=pe)
+        g.stamp(['...CCCCCCC', '..CCCCCCCC', '..CCCCCCCC'],0,6)
+        g.stamp(['CCCCCC']*3,10,7)       # ombros descem 1
+        g.stamp(['CCC.','CCCC','CCCC'],12,6)   # pescoço descendo
+        g.stamp(CAO_INCL_CHAO,14,5)            # focinho na linha 11, o chão
+        if fase=='chao1':   # nariz mexe: sobe 1 px e volta
+            g.c[11][21]='C'; g.c[10][21]='N'
+    pernas('perto')
     return pintar(nome,g.rows())
 
 def fechar_olhos(f,front,of,linha,cols):
