@@ -215,7 +215,7 @@ PixelGrid montarCena({
       chao(math.min(layout.w - 1, x + 1)),
     ].reduce(math.max);
     for (var y = g; y < layout.h; y++) {
-      buf.set(x, y, y < fim ? 'w' : 'n');
+      buf.set(x, y, y < fim ? 'L' : 'n');
     }
   }
 
@@ -381,7 +381,7 @@ PixelGrid montarFaixa({
     final g = chao(x);
     final fim = [g + 2, chao(math.max(0, x - 1)), chao(math.min(w - 1, x + 1))].reduce(math.max);
     for (var y = g; y < h; y++) {
-      buf.set(x, y, y < fim ? 'w' : 'n');
+      buf.set(x, y, y < fim ? 'L' : 'n');
     }
   }
 

@@ -249,7 +249,7 @@ class _Comodo extends StatelessWidget {
     final lampada = {
       'f': acesa ? kKitPalette['m']! : PixelCores.roxo,
       'u': acesa ? PixelCores.coral : PixelCores.roxo,
-      'z': acesa ? PixelCores.creme : PixelCores.destaque,
+      'z': acesa ? PixelCores.cremeFixo : PixelCores.destaque,
     };
     final sinal = luz.online ? 'sinal ${(luz.linkquality / 255 * 100).round()}%' : 'sem sinal';
     final escala = largo ? 5.0 : 3.0;
@@ -380,7 +380,7 @@ class _LinhaAlarme extends StatelessWidget {
               radius: 28,
               child: Padding(
                 padding: const EdgeInsets.all(6),
-                child: PixelDesenho(chave, cell: 3, paleta: {'t': trilho, 'w': PixelCores.creme}),
+                child: PixelDesenho(chave, cell: 3, paleta: {'t': trilho, 'w': PixelCores.cremeFixo}),
               ),
             ),
           ),

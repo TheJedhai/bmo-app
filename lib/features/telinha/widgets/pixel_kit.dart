@@ -21,20 +21,31 @@ import '../telinha_data.dart';
 // ------------------------------------------------------------------
 
 class PixelCores {
-  static const fundoItem = Color(0xFF1B1745); // botões e campos
-  static const destaque = Color(0xFF3A3180); // item aberto / pedido
-  static const roxo = Color(0xFF5B50B8);
-  static const lilas = Color(0xFFC9C2F2);
+  // Com kTelaMenta (teste de 28/12) a parte de baixo é verde-menta #C0FFCC:
+  // o texto "creme" vira verde-escuro e as caixas, um menta mais forte.
+  static const fundoItem = kTelaMenta ? Color(0xFFA6EBB5) : Color(0xFF1B1745); // botões e campos
+  static const destaque = kTelaMenta ? Color(0xFF8FDDA2) : Color(0xFF3A3180); // item aberto / pedido
+  static const roxo = kTelaMenta ? Color(0xFF59B29B) : Color(0xFF5B50B8);
+  static const lilas = kTelaMenta ? Color(0xFF3E7A66) : Color(0xFFC9C2F2);
   static const lilasClaro = Color(0xFFE4DEFF);
-  static const creme = Color(0xFFFFF1D6);
+  /// Texto principal na tela.
+  static const creme = kTelaMenta ? Color(0xFF143A31) : Color(0xFFFFF1D6);
+  /// Creme de verdade (em cima do céu e nos desenhos), em qualquer tema.
+  static const cremeFixo = Color(0xFFFFF1D6);
+  static const lilasFixo = Color(0xFFC9C2F2);
+  /// Item escolhido (dia, filtro, chave ligada): fundo e texto.
+  static const escolhido = kTelaMenta ? Color(0xFF143A31) : Color(0xFFFFF1D6);
+  static const escolhidoTinta = kTelaMenta ? Color(0xFFE8FFEC) : Color(0xFF14112F);
   static const tinta = Color(0xFF14112F);
   static const verde = Color(0xFF6BE39A);
   static const amarelo = Color(0xFFFFD25E);
+  /// Amarelo para texto na tela (escurece no menta).
+  static const amareloTexto = kTelaMenta ? Color(0xFF9A6A00) : Color(0xFFFFD25E);
   static const coral = Color(0xFFFF7A59);
-  static const perigo = Color(0xFFFF9B8A);
+  static const perigo = kTelaMenta ? Color(0xFFC2412D) : Color(0xFFFF9B8A);
   static const rosa = Color(0xFFFF8FB1);
   static const azul = Color(0xFF7CCBFF);
-  static const forado = Color(0xFF9C92DC);
+  static const forado = kTelaMenta ? Color(0xFF7FB29A) : Color(0xFF9C92DC);
 }
 
 /// Letras usadas nos ícones daqui.
@@ -281,7 +292,7 @@ class _PixelCabecalhoState extends ConsumerState<PixelCabecalho> {
                       widget.titulo,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: PixelTexto.titulo(largo ? 46 : 34).copyWith(height: largo ? 44 / 46 : 32 / 34),
+                      style: PixelTexto.titulo(largo ? 46 : 34, PixelCores.cremeFixo).copyWith(height: largo ? 44 / 46 : 32 / 34),
                     ),
                   ),
                   if ((widget.sub ?? '').isNotEmpty)
@@ -291,7 +302,7 @@ class _PixelCabecalhoState extends ConsumerState<PixelCabecalho> {
                         widget.sub!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: PixelTexto.corpo(tamanho: largo ? 16 : 13.5, cor: PixelCores.lilas, altura: largo ? null : 17 / 13.5),
+                        style: PixelTexto.corpo(tamanho: largo ? 16 : 13.5, cor: PixelCores.lilasFixo, altura: largo ? null : 17 / 13.5),
                       ),
                     ),
                 ],
@@ -383,7 +394,7 @@ class PixelBotao extends StatelessWidget {
     final (fundo, tinta) = switch (tipo) {
       PixelBotaoTipo.principal => (PixelCores.verde, PixelCores.tinta),
       PixelBotaoTipo.perigo => (PixelCores.fundoItem, PixelCores.perigo),
-      PixelBotaoTipo.claro => (PixelCores.creme, PixelCores.tinta),
+      PixelBotaoTipo.claro => (PixelCores.escolhido, PixelCores.escolhidoTinta),
       PixelBotaoTipo.amarelo => (PixelCores.amarelo, PixelCores.tinta),
       PixelBotaoTipo.solto => (Colors.transparent, PixelCores.lilas),
       PixelBotaoTipo.normal => (PixelCores.fundoItem, PixelCores.creme),
@@ -440,7 +451,7 @@ class PixelFicha extends StatelessWidget {
       selected: ligada,
       button: true,
       child: Material(
-        color: ligada ? PixelCores.creme : PixelCores.fundoItem,
+        color: ligada ? PixelCores.escolhido : PixelCores.fundoItem,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -451,7 +462,7 @@ class PixelFicha extends StatelessWidget {
             alignment: Alignment.center,
             child: Text(
               rotulo,
-              style: PixelTexto.corpo(tamanho: 15, peso: 700, cor: ligada ? PixelCores.tinta : PixelCores.creme),
+              style: PixelTexto.corpo(tamanho: 15, peso: 700, cor: ligada ? PixelCores.escolhidoTinta : PixelCores.creme),
             ),
           ),
         ),
@@ -471,12 +482,12 @@ class PixelItemLista extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tinta = ligado ? PixelCores.tinta : PixelCores.creme;
+    final tinta = ligado ? PixelCores.escolhidoTinta : PixelCores.creme;
     return Semantics(
       selected: ligado,
       button: true,
       child: Material(
-        color: ligado ? PixelCores.creme : Colors.transparent,
+        color: ligado ? PixelCores.escolhido : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),

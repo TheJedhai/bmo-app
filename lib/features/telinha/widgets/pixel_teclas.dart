@@ -27,7 +27,7 @@ class PixelAvisosAjustes extends StatelessWidget {
             child: SizedBox.square(
               dimension: 44,
               child: Center(
-                child: PixelIcon(kIcones['ajustes']!, color: TelinhaColors.texto, cell: 2.3),
+                child: PixelIcon(kIcones['ajustes']!, color: TelinhaColors.textoCeu, cell: 2.3),
               ),
             ),
           ),

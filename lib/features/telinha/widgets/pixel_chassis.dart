@@ -155,7 +155,7 @@ bool pixelTemTopoProprio(String location) =>
 
 /// Nome e desenho do topo de cada tela.
 class _TopoInfo {
-  const _TopoInfo(this.titulo, {this.sprite, this.icone, this.corIcone = TelinhaColors.texto});
+  const _TopoInfo(this.titulo, {this.sprite, this.icone, this.corIcone = TelinhaColors.textoCeu});
   final String titulo;
   final List<String>? sprite;
   final List<String>? icone;
@@ -226,7 +226,7 @@ class _Topo extends StatelessWidget {
                 topo.titulo,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TelinhaText.fala.copyWith(fontSize: compacto ? 34 : 40, height: 1),
+                style: TelinhaText.fala.copyWith(fontSize: compacto ? 34 : 40, height: 1, color: TelinhaColors.textoCeu),
               ),
             ),
           ),

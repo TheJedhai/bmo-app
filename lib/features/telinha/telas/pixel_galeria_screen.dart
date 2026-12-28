@@ -309,7 +309,7 @@ class _Detalhe extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('O que você pediu', style: PixelTexto.corpo(tamanho: 15, peso: 700, cor: PixelCores.amarelo)),
+                Text('O que você pediu', style: PixelTexto.corpo(tamanho: 15, peso: 700, cor: PixelCores.amareloTexto)),
                 const SizedBox(height: 3),
                 Text(pedido, style: PixelTexto.corpo(tamanho: 16, altura: 23 / 16)),
               ],

@@ -627,7 +627,7 @@ class _TelaComputador extends StatelessWidget {
                       children: [
                         Text(dados.hora, style: TelinhaText.relogio.copyWith(fontSize: 32, height: 44 / 32)),
                         Text(dados.data,
-                            style: TelinhaText.corpo(size: 17, color: TelinhaColors.textoSuave)),
+                            style: TelinhaText.corpo(size: 17, color: TelinhaColors.textoCeuSuave)),
                         _Presenca(texto: dados.presenca, tamanho: 16),
                       ],
                     ),
@@ -738,7 +738,7 @@ class _CampoEscreverState extends ConsumerState<_CampoEscrever> {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: TelinhaColors.rosto,
+      color: TelinhaColors.caixa,
       borderRadius: BorderRadius.circular(14),
       child: SizedBox(
         height: 52,
@@ -746,7 +746,7 @@ class _CampoEscreverState extends ConsumerState<_CampoEscrever> {
           children: [
             const SizedBox(width: 20),
             ExcludeSemantics(
-              child: Text('>', style: TelinhaText.fala.copyWith(fontSize: 26, color: TelinhaColors.amarelo)),
+              child: Text('>', style: TelinhaText.fala.copyWith(fontSize: 26, color: TelinhaColors.amareloTexto)),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -754,7 +754,7 @@ class _CampoEscreverState extends ConsumerState<_CampoEscrever> {
                 controller: _texto,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _enviar(),
-                cursorColor: TelinhaColors.amarelo,
+                cursorColor: TelinhaColors.amareloTexto,
                 style: TelinhaText.corpo(size: 17, weight: FontWeight.w500),
                 decoration: InputDecoration(
                   isCollapsed: true,
@@ -883,7 +883,7 @@ class _Presenca extends StatelessWidget {
               const SizedBox(width: 6),
               ExcludeSemantics(
                 child: Text(texto,
-                    style: TelinhaText.corpo(size: tamanho, color: TelinhaColors.textoSuave)),
+                    style: TelinhaText.corpo(size: tamanho, color: TelinhaColors.textoCeuSuave)),
               ),
             ],
           ),
@@ -970,7 +970,7 @@ class _LinhaSimples extends StatelessWidget {
                 child: Text(esquerda,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TelinhaText.corpo(color: TelinhaColors.azul)),
+                    style: TelinhaText.corpo(color: TelinhaColors.azulTexto)),
               ),
               const SizedBox(width: 8),
             ],
@@ -1046,7 +1046,7 @@ class _Chip extends StatelessWidget {
       button: true,
       toggled: selecionado,
       child: Material(
-        color: TelinhaColors.rosto,
+        color: TelinhaColors.caixa,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
@@ -1086,7 +1086,7 @@ class _BotaoTexto extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: TextButton(
         onPressed: aoTocar,
-        child: Text(texto, style: TelinhaText.corpo(color: TelinhaColors.amarelo)),
+        child: Text(texto, style: TelinhaText.corpo(color: TelinhaColors.amareloTexto)),
       ),
     );
   }

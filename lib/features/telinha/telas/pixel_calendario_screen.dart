@@ -127,7 +127,7 @@ class _PixelCalendarioScreenState extends ConsumerState<PixelCalendarioScreen> {
                   height: 44,
                   alignment: Alignment.center,
                   padding: EdgeInsets.symmetric(horizontal: pixelLargo(context) ? 16 : 11),
-                  child: Text(nome, style: PixelTexto.corpo(tamanho: 15, peso: 700, cor: _modo == m ? PixelCores.amarelo : PixelCores.creme)),
+                  child: Text(nome, style: PixelTexto.corpo(tamanho: 15, peso: 700, cor: _modo == m ? PixelCores.amareloTexto : PixelCores.creme)),
                 ),
               ),
             ),
@@ -236,7 +236,7 @@ class _PixelCalendarioScreenState extends ConsumerState<PixelCalendarioScreen> {
         for (var i = 0; i < 7; i++)
           () {
             final d = DateTime(inicio.year, inicio.month, inicio.day + i);
-            return _Linha('${_semanaCurta[i]}, ${d.day}', d == _dia ? PixelCores.amarelo : PixelCores.lilas, doDia(d));
+            return _Linha('${_semanaCurta[i]}, ${d.day}', d == _dia ? PixelCores.amareloTexto : PixelCores.lilas, doDia(d));
           }(),
       ];
     }
@@ -351,8 +351,8 @@ class _Grade extends StatelessWidget {
       final sel = d == dia;
       final ehHoje = d == hoje;
       final itens = fora ? const <_Item>[] : doDia(d);
-      final fundo = sel ? PixelCores.creme : ehHoje ? PixelCores.roxo : fora ? Colors.transparent : PixelCores.fundoItem;
-      final tinta = sel ? PixelCores.tinta : fora ? PixelCores.forado : PixelCores.creme;
+      final fundo = sel ? PixelCores.escolhido : ehHoje ? PixelCores.roxo : fora ? Colors.transparent : PixelCores.fundoItem;
+      final tinta = sel ? PixelCores.escolhidoTinta : fora ? PixelCores.forado : PixelCores.creme;
       final rotulo = 'dia ${d.day}, ${itens.length} ${itens.length == 1 ? 'item' : 'itens'}';
       final numero = Text('${d.day}', style: PixelTexto.corpo(tamanho: largo ? 17 : 16, peso: 700, cor: tinta, altura: largo ? 20 / 17 : 19 / 16));
       return Semantics(

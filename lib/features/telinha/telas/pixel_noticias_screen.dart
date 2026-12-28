@@ -380,9 +380,9 @@ class _LinhaNoticia extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tinta = escolhida ? PixelCores.tinta : PixelCores.creme;
+    final tinta = escolhida ? PixelCores.escolhidoTinta : PixelCores.creme;
     return Material(
-      color: escolhida ? PixelCores.creme : Colors.transparent,
+      color: escolhida ? PixelCores.escolhido : Colors.transparent,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: aoTocar,
@@ -407,7 +407,7 @@ class _LinhaNoticia extends StatelessWidget {
                       style: PixelTexto.corpo(tamanho: 16, cor: tinta, altura: 20 / 16),
                     ),
                     const SizedBox(height: 3),
-                    Text(legenda, style: PixelTexto.corpo(tamanho: 14, cor: escolhida ? PixelCores.roxo : PixelCores.lilas, altura: 18 / 14)),
+                    Text(legenda, style: PixelTexto.corpo(tamanho: 14, cor: escolhida ? PixelCores.escolhidoTinta : PixelCores.lilas, altura: 18 / 14)),
                   ],
                 ),
               ),
@@ -464,7 +464,7 @@ class _Leitura extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Resumo do BMO', style: PixelTexto.corpo(tamanho: 15, peso: 700, cor: PixelCores.amarelo)),
+              Text('Resumo do BMO', style: PixelTexto.corpo(tamanho: 15, peso: 700, cor: PixelCores.amareloTexto)),
               const SizedBox(height: 3),
               if (resumo != null && resumo.isNotEmpty)
                 Text(stripHtml(resumo), style: PixelTexto.corpo(tamanho: 16, altura: 23 / 16))
