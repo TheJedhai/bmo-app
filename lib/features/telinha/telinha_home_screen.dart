@@ -10,7 +10,6 @@ import '../../core/time/current_minute_provider.dart';
 import '../../core/widgets/bmo_frame.dart';
 import '../calendar/data/calendar_providers.dart';
 import '../calendar/data/models/calendar_event.dart';
-import '../gallery/widgets/gallery_modal.dart';
 import '../home_devices/data/device.dart';
 import '../home_devices/providers/devices_providers.dart';
 import '../routines/providers/routines_providers.dart';
@@ -379,7 +378,7 @@ class _Lugares extends StatelessWidget {
     final itens = <(String, List<String>, VoidCallback)>[
       ('Casa', kCasa, () => ir('/casa')),
       ('Notícias', kCorreio, () => ir('/noticias')),
-      ('Galeria', kCavalete, () => showGalleryModal(context)),
+      ('Galeria', kCavalete, () => ir('/galeria')),
       if (coding) ('Coding', kComputador, () => ir('/coding')),
       ('Cofre', kBau, () => ir('/cofre')),
     ];
@@ -482,7 +481,7 @@ class _Computador extends StatelessWidget {
                   PixelTeclaLarga(rotulo: 'Falar', icone: kIcones['mic']!, grande: true, aoTocar: () => ir('/chat')),
                   PixelTeclaLarga(rotulo: 'Notícias', icone: kIcones['noticias']!, aoTocar: () => ir('/noticias')),
                   PixelTeclaLarga(rotulo: 'Casa', icone: kIcones['casa']!, aoTocar: () => ir('/casa')),
-                  PixelTeclaLarga(rotulo: 'Galeria', icone: kIcones['galeria']!, aoTocar: () => showGalleryModal(context)),
+                  PixelTeclaLarga(rotulo: 'Galeria', icone: kIcones['galeria']!, aoTocar: () => ir('/galeria')),
                   if (dados.coding)
                     PixelTeclaLarga(rotulo: 'Coding', icone: kIcones['coding']!, aoTocar: () => ir('/coding')),
                   PixelTeclaLarga(rotulo: 'Cofre', icone: kIcones['cofre']!, aoTocar: () => ir('/cofre')),
@@ -564,7 +563,7 @@ class _TelaComputador extends StatelessWidget {
                   ),
                   lugar('Notícias', '/noticias', LayoutCena.lugares['noticias']!, 14),
                   lugar('Galeria', '', LayoutCena.lugares['galeria']!, 15,
-                      acao: () => showGalleryModal(context)),
+                      acao: () => ir('/galeria')),
                   if (dados.coding)
                     lugar('Coding', '/coding', LayoutCena.lugares['coding']!, 15),
                   lugar('Casa', '/casa', LayoutCena.lugares['casa']!, 24),

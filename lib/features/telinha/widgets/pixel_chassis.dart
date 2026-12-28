@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/identity/identity_state.dart';
 import '../../../core/widgets/bmo_frame.dart';
-import '../../gallery/widgets/gallery_modal.dart';
 import '../pixel/pixel_grid.dart';
 import '../pixel/sprites.dart';
 import '../telinha_colors.dart';
@@ -104,7 +103,7 @@ class PixelChassis extends ConsumerWidget {
                             PixelTeclaLarga(rotulo: 'Falar', icone: kIcones['mic']!, grande: true, aoTocar: () => ir('/chat')),
                             PixelTeclaLarga(rotulo: 'Notícias', icone: kIcones['noticias']!, ativa: em('/noticias'), aoTocar: () => ir('/noticias')),
                             PixelTeclaLarga(rotulo: 'Casa', icone: kIcones['casa']!, ativa: em('/casa'), aoTocar: () => ir('/casa')),
-                            PixelTeclaLarga(rotulo: 'Galeria', icone: kIcones['galeria']!, aoTocar: () => showGalleryModal(context)),
+                            PixelTeclaLarga(rotulo: 'Galeria', icone: kIcones['galeria']!, ativa: em('/galeria'), aoTocar: () => ir('/galeria')),
                             if (coding)
                               PixelTeclaLarga(rotulo: 'Coding', icone: kIcones['coding']!, ativa: em('/coding'), aoTocar: () => ir('/coding')),
                             PixelTeclaLarga(rotulo: 'Cofre', icone: kIcones['cofre']!, ativa: em('/cofre'), aoTocar: () => ir('/cofre')),
@@ -149,7 +148,7 @@ class PixelChassis extends ConsumerWidget {
 
 /// Telas que já foram refeitas igual ao quadro e desenham o próprio topo
 /// (olhos, nome e sorriso). As outras ganham o topo simples daqui.
-const kRotasPixel = <String>{'/missoes', '/calendario', '/noticias', '/casa', '/cofre'};
+const kRotasPixel = <String>{'/missoes', '/calendario', '/noticias', '/casa', '/cofre', '/galeria'};
 
 bool pixelTemTopoProprio(String location) => kRotasPixel.contains(location);
 
@@ -173,6 +172,7 @@ _TopoInfo _topoDaTela(String location) {
   if (location.endsWith('/chat') && em('/coding')) return const _TopoInfo('Conversa do projeto', sprite: kComputador);
   if (em('/coding')) return const _TopoInfo('Coding', sprite: kComputador);
   if (em('/cofre')) return const _TopoInfo('Cofre', sprite: kBau);
+  if (em('/galeria')) return const _TopoInfo('Galeria', sprite: kCavalete);
   return const _TopoInfo('BMO', icone: _rosto);
 }
 

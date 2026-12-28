@@ -17,6 +17,7 @@ import '../../features/coding/presentation/coding_screen.dart';
 import '../../features/telinha/telinha_home_screen.dart';
 import '../../features/telinha/telas/pixel_calendario_screen.dart';
 import '../../features/telinha/telas/pixel_casa_screen.dart';
+import '../../features/telinha/telas/pixel_galeria_screen.dart';
 import '../../features/telinha/telas/pixel_missoes_screen.dart';
 import '../../features/telinha/telas/pixel_noticias_screen.dart';
 import '../../features/telinha/widgets/pixel_chassis.dart';
@@ -254,6 +255,12 @@ final List<RouteBase> appRoutes = [
     path: '/cofre',
     pageBuilder: (context, state) =>
         _buildFeaturePage(const VaultScreen(), state),
+  ),
+  // Só a versão Pixel abre a galeria como tela; a antiga usa a janela.
+  GoRoute(
+    path: '/galeria',
+    pageBuilder: (context, state) =>
+        _buildFeaturePage(const PixelGaleriaScreen(), state),
   ),
   GoRoute(
     path: '/calendario',
