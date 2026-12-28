@@ -19,7 +19,7 @@ import '../../telinha/widgets/pixel_kit.dart';
 /// Com `--dart-define=HOME_PIXEL=true` o Chat usa o desenho Pixel do quadro
 /// "Chat": topo com olhos, a conversa atual num botão que abre a lista de
 /// conversas, Memórias ao lado e a caixa de escrever embaixo.
-const bool _pixel = bool.fromEnvironment('HOME_PIXEL');
+const bool _pixel = bool.fromEnvironment('HOME_PIXEL', defaultValue: true);
 
 const _kSidebarWidth = 260.0;
 

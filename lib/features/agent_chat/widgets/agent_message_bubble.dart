@@ -12,7 +12,7 @@ import 'speech_bubble.dart';
 
 /// Versão Pixel (quadro "Chat"): sem avatares; a fala do BMO é texto solto
 /// e a sua fica num balão verde #59B29B com canto de baixo reto.
-const bool _pixel = bool.fromEnvironment('HOME_PIXEL');
+const bool _pixel = bool.fromEnvironment('HOME_PIXEL', defaultValue: true);
 
 class AgentMessageBubble extends StatelessWidget {
   final AgentMessage message;

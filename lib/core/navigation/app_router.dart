@@ -35,9 +35,10 @@ import '../widgets/bmo_top_bar.dart';
 // Home Pixel (rework visual)
 // ---------------------------------------------------------------------------
 
-/// Com `--dart-define=HOME_PIXEL=true` a raiz abre a Home Pixel no lugar da
-/// dashboard. Sem a flag ela fica só em `/telinha`, para comparar as duas.
-const bool kHomePixel = bool.fromEnvironment('HOME_PIXEL');
+/// A raiz abre a Home Pixel (padrão desde 28/12/2026). Com
+/// `--dart-define=HOME_PIXEL=false` volta a dashboard antiga, e a Pixel fica
+/// só em `/telinha`.
+const bool kHomePixel = bool.fromEnvironment('HOME_PIXEL', defaultValue: true);
 
 /// A Home Pixel desenha o próprio corpo do aparelho, então fica fora da
 /// moldura verde do [BmoFrame].

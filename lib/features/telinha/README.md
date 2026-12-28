@@ -8,11 +8,10 @@ cada missão de hoje é uma planta que abre quando é concluída. Nada murcha.
 ## Como ver
 
 - `flutter run -d chrome` e abrir `/telinha` na barra de endereço.
-- Ou ligar a versão Pixel no app todo:
-  `flutter run -d chrome --dart-define=HOME_PIXEL=true`. A Home vira a
-  Pixel, e todas as outras telas entram no corpo #59B29B
+- A versão Pixel é o padrão do app desde 28/12/2026: a Home é a Pixel, e
+  todas as outras telas entram no corpo #59B29B
   (`widgets/pixel_chassis.dart`) com as cores Pixel em `BmoColors`.
-  Sem a flag, o app fica exatamente como antes.
+  Com `--dart-define=HOME_PIXEL=false` o app volta ao visual antigo.
 - `flutter test test/telinha` compara a cena com a saída do próprio código
   do desenho (JSON gerado a partir do quadro).
 

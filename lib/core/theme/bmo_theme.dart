@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Com `--dart-define=HOME_PIXEL=true` o app inteiro usa as cores da versão
-/// Pixel (corpo #59B29B, tela roxa escura). Sem a flag, tudo fica como antes.
-const bool _pixel = bool.fromEnvironment('HOME_PIXEL');
+/// A versão Pixel (corpo #59B29B) é o padrão desde 28/12/2026. Com
+/// `--dart-define=HOME_PIXEL=false` o app volta ao visual antigo.
+const bool _pixel = bool.fromEnvironment('HOME_PIXEL', defaultValue: true);
 
 /// Teste de 28/12/2026 (não ficou): a parte de baixo da tela em verde-menta
 /// #C0FFCC, com textos escuros. Desligado; liga com --dart-define=TELA_MENTA=true.

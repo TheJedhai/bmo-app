@@ -26,7 +26,7 @@ import '../../telinha/widgets/pixel_kit.dart';
 /// quadro "Cofre": topo com olhos, baú, botões Destravar/Travar e a barra
 /// de baixo com Foto ou vídeo / Arquivo. A lógica (cripto, envio,
 /// download) é a mesma.
-const bool _pixel = bool.fromEnvironment('HOME_PIXEL');
+const bool _pixel = bool.fromEnvironment('HOME_PIXEL', defaultValue: true);
 
 /// Baú fechado grande (tela travada).
 const _bauFechado = ['....mmmmmmmmmmmmmmmmmmmm....', '...mcccttttttttttttttcccm...', '..mtccctttttttttttttttcctm..', '.mttccctttttttttttttttccttm.', '.mttccctttttttttttttttccttm.', '.mttcccttttyyyyyytttttccttm.', '.mttcccttttyyyyyytttttccttm.', '.mmmmmmmmmmyynnyymmmmmmmmmm.', '.mttcccttttyynnyytttttccttm.', '.mttcccttttyynnyytttttccttm.', '.mttcccttttyyyyyytttttccttm.', '.mttccctttttttttttttttccttm.', '.mttccctttttttttttttttccttm.', '.mttccctttttttttttttttccttm.', '.mttccctttttttttttttttccttm.', '.mttccctttttttttttttttccttm.', '.mttccctttttttttttttttccttm.', '.mmmmmmmmmmmmmmmmmmmmmmmmmm.'];
