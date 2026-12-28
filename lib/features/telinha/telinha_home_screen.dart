@@ -17,6 +17,7 @@ import '../routines/providers/routines_providers.dart';
 import '../routines/widgets/presence_button.dart';
 import '../rss/data/rss_providers.dart';
 import 'pixel/face_scene.dart';
+import 'pixel/jardim_vivo.dart';
 import 'pixel/pixel_grid.dart';
 import 'pixel/sprites.dart';
 import 'telinha_colors.dart';
@@ -134,8 +135,17 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
       child: LayoutBuilder(
         builder: (context, box) {
           final computador = box.maxWidth >= kMobileBreakpoint;
+          // Largura da tela no computador (menos margens, borda e a coluna
+          // das teclas): a cena ganha um pixel de arte a cada ~5 px, então
+          // o céu cabe inteiro em qualquer proporção, sem cortar o topo.
+          final larguraTela = box.maxWidth - 26 - 12 - 124 - 10;
+          final layout = computador
+              ? LayoutCena.computadorPara((larguraTela / 5).round())
+              : LayoutCena.iphone;
+          JardimVivo.instancia.atualizar(semMovimento: _semMovimento);
           final cena = montarCena(
-            layout: computador ? LayoutCena.computadorLargo : LayoutCena.iphone,
+            layout: layout,
+            bichos: JardimVivo.instancia.naCena(),
             quadro: _quadro,
             feitas: feitas,
             abrindo: _abrindo,
@@ -148,6 +158,7 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
           return computador
               ? _Computador(
                   dados: dados,
+                  layout: layout,
                   cena: cena,
                   quadro: _quadro,
                   aoTocar: _tocarMissao,
@@ -453,6 +464,7 @@ PixelGrid _spriteGrid(List<String> sp) {
 class _Computador extends StatelessWidget {
   const _Computador({
     required this.dados,
+    required this.layout,
     required this.cena,
     required this.quadro,
     required this.aoTocar,
@@ -460,6 +472,7 @@ class _Computador extends StatelessWidget {
     required this.alternarLuz,
   });
 
+  final LayoutCena layout;
   final _DadosHome dados;
   final PixelGrid cena;
   final int quadro;
@@ -493,6 +506,7 @@ class _Computador extends StatelessWidget {
           Expanded(
             child: _TelaComputador(
               dados: dados,
+              layout: layout,
               cena: cena,
               quadro: quadro,
               aoTocar: aoTocar,
@@ -532,6 +546,7 @@ class _Computador extends StatelessWidget {
 class _TelaComputador extends StatelessWidget {
   const _TelaComputador({
     required this.dados,
+    required this.layout,
     required this.cena,
     required this.quadro,
     required this.aoTocar,
@@ -539,14 +554,13 @@ class _TelaComputador extends StatelessWidget {
     required this.alternarLuz,
   });
 
+  final LayoutCena layout;
   final _DadosHome dados;
   final PixelGrid cena;
   final int quadro;
   final _AoTocar aoTocar;
   final void Function(String) ir;
   final void Function(LightDevice) alternarLuz;
-
-  static const _alturaCena = 380.0;
 
   @override
   Widget build(BuildContext context) {
@@ -563,14 +577,14 @@ class _TelaComputador extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: _alturaCena,
-            child: LayoutBuilder(builder: (context, box) {
+          LayoutBuilder(builder: (context, box) {
               final w = box.maxWidth;
-              final lc = LayoutCena.computadorLargo;
-              final cel = (w / lc.w) > (_alturaCena / lc.h) ? w / lc.w : _alturaCena / lc.h;
-              final ox = (w - lc.w * cel) / 2;
-              final oy = (_alturaCena - lc.h * cel) / 2;
+              final lc = layout;
+              // A altura acompanha a largura: a cena aparece inteira.
+              final cel = w / lc.w;
+              final alturaCena = lc.h * cel;
+              const ox = 0.0;
+              const oy = 0.0;
               Widget lugar(String nome, String rota, int x, int largura, {VoidCallback? acao}) {
                 return Positioned(
                   left: ox + x * cel - 8,
@@ -587,7 +601,9 @@ class _TelaComputador extends StatelessWidget {
                 );
               }
 
-              return Stack(
+              return SizedBox(
+                height: alturaCena,
+                child: Stack(
                 children: [
                   Positioned.fill(
                     child: ColoredBox(
@@ -595,8 +611,8 @@ class _TelaComputador extends StatelessWidget {
                       child: _Cena(cena: cena, versao: quadro, fit: PixelFit.cover),
                     ),
                   ),
-                  lugar('Notícias', '/noticias', LayoutCena.lugaresHome['noticias']!, 14),
-                  lugar('Casa', '/casa', LayoutCena.lugaresHome['casa']!, 24),
+                  lugar('Notícias', '/noticias', lc.xNoticias, 14),
+                  lugar('Casa', '/casa', lc.xCasa, 24),
                   Positioned(
                     left: 34,
                     top: 30,
@@ -612,9 +628,9 @@ class _TelaComputador extends StatelessWidget {
                   ),
                   const Positioned(right: 24, top: 24, child: PixelAvisosAjustes()),
                 ],
+                ),
               );
             }),
-          ),
           Expanded(
             child: ListView(
               padding: EdgeInsets.zero,

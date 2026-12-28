@@ -2,10 +2,14 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/bmo_frame.dart';
+import '../pixel/face_scene.dart';
+import '../pixel/jardim_vivo.dart';
 import '../pixel/pixel_grid.dart';
 import '../telinha_colors.dart';
+import '../telinha_data.dart';
 
 /// Peças comuns das telas internas da versão Pixel, copiadas do quadro
 /// "App na telinha": topo com olhos e sorriso, botões, fichas, títulos e
@@ -153,7 +157,7 @@ bool pixelLargo(BuildContext context) => MediaQuery.of(context).size.width >= kM
 // Topo das telas: olhos, nome, sorriso e o desenho do lugar
 // ------------------------------------------------------------------
 
-class PixelCabecalho extends StatefulWidget {
+class PixelCabecalho extends ConsumerStatefulWidget {
   const PixelCabecalho({super.key, required this.titulo, this.sub, this.desenho, this.direita});
 
   final String titulo;
@@ -166,18 +170,19 @@ class PixelCabecalho extends StatefulWidget {
   final Widget? direita;
 
   @override
-  State<PixelCabecalho> createState() => _PixelCabecalhoState();
+  ConsumerState<PixelCabecalho> createState() => _PixelCabecalhoState();
 }
 
-class _PixelCabecalhoState extends State<PixelCabecalho> {
+class _PixelCabecalhoState extends ConsumerState<PixelCabecalho> {
   Timer? _timer;
   int _f = 0;
+  bool _parado = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final parado = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (parado) {
+    _parado = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (_parado) {
       _timer?.cancel();
       _timer = null;
     } else {
@@ -196,27 +201,51 @@ class _PixelCabecalhoState extends State<PixelCabecalho> {
   @override
   Widget build(BuildContext context) {
     final largo = pixelLargo(context);
-    final altura = largo ? 116.0 : 98.0;
+    // Mais alto que antes: embaixo do nome fica o jardim, com as flores das
+    // missões de hoje e os bichos andando (pedido de 28/12/2026).
+    final altura = largo ? 156.0 : 132.0;
     final olhoW = largo ? 150.0 : 105.0;
     final tituloX = largo ? 214.0 : 128.0;
-    final cell = largo ? 5.0 : 3.0;
+    final cell = largo ? 5.0 : 3.0; // desenho da tela, à direita
+    final celJardim = largo ? 4.0 : 3.0;
+    final agora = DateTime.now();
+    final feitas = [
+      for (final c in ref.watch(canteirosProvider).valueOrNull ?? const <Canteiro>[]) c.feita,
+    ];
+    JardimVivo.instancia.atualizar(semMovimento: _parado);
+
     return LayoutBuilder(builder: (context, c) {
-      final larg = (c.maxWidth / 4).round().clamp(60, 480).toInt();
+      final w = (c.maxWidth / celJardim).ceil().clamp(40, 1000).toInt();
+      final h = (altura / celJardim).ceil();
+      final larguraDesenho = widget.desenho == null
+          ? 0.0
+          : widget.desenho!.fold<int>(0, (m, l) => math.max(m, l.length)) * cell;
+      final reserva = ((larguraDesenho + (largo ? 54 : 20) + 12) / celJardim).ceil();
+      final faixa = montarFaixa(
+        w: w,
+        h: h,
+        quadro: _f,
+        feitas: feitas,
+        bichos: JardimVivo.instancia.naCena(),
+        ceu: momentoDoCeu(agora),
+        reservaDireita: reserva,
+        semMovimento: _parado,
+      );
       return Container(
         height: altura,
         // O céu do topo acompanha o horário, como na Home.
-        color: corDoCeu(DateTime.now()),
+        color: corDoCeu(agora),
         child: Stack(
           clipBehavior: Clip.hardEdge,
           children: [
             Positioned(
               left: 0,
-              right: 0,
-              bottom: 0,
-              height: 40,
+              top: 0,
+              width: w * celJardim,
+              height: h * celJardim,
               child: ExcludeSemantics(
                 child: CustomPaint(
-                  painter: PixelGridPainter(grid: sorriso(larg), palette: kKitPalette, version: larg, fit: PixelFit.cover),
+                  painter: PixelGridPainter(grid: faixa, palette: kScenePalette, version: _f),
                 ),
               ),
             ),
@@ -250,7 +279,7 @@ class _PixelCabecalhoState extends State<PixelCabecalho> {
                       padding: EdgeInsets.only(top: largo ? 2 : 1),
                       child: Text(
                         widget.sub!,
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: PixelTexto.corpo(tamanho: largo ? 16 : 13.5, cor: PixelCores.lilas, altura: largo ? null : 17 / 13.5),
                       ),
@@ -260,7 +289,8 @@ class _PixelCabecalhoState extends State<PixelCabecalho> {
             ),
             Positioned(
               right: largo ? 54 : 20,
-              bottom: largo ? 20 : 23,
+              // Em pé no chão do jardim (a linha clara começa em h - 6).
+              bottom: altura - (h - 6) * celJardim,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,

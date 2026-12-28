@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../telinha_colors.dart';
+import 'jardim_vivo.dart';
 import 'pixel_grid.dart';
 import 'sprites.dart';
 
@@ -31,7 +32,45 @@ class LayoutCena {
     required this.chaoPorFlor,
     required this.ondaDivisor,
     this.computador = false,
+    this.xNoticias = 186,
+    this.xCasa = 203,
+    this.xAstro = 192,
+    this.minis = const [[4, 0], [30, 2], [57, 3], [84, 1], [116, 0], [120, 2], [146, 1], [158, 3], [168, 0]],
+    this.nuvens = const [[20, 6], [120, 2], [168, 4]],
   });
+
+  /// Cena do computador com a largura que a tela tiver, para o céu caber
+  /// inteiro em qualquer proporção (tela cheia larga ou janela estreita).
+  /// [w] é a largura em pixels de pixel-art; a altura fica sempre 76.
+  factory LayoutCena.computadorPara(int w) {
+    w = math.max(200, w);
+    final c = w ~/ 2;
+    double p(num x) => x * w / 230;
+    return LayoutCena(
+      w: w,
+      h: 76,
+      olhosX: [c - 22, c + 22],
+      olhoY: 21,
+      olhoRx: 8,
+      olhoRy: 10,
+      bochechas: [[c - 40, 32], [c + 33, 32]],
+      plantasX: [p(38).round(), c - 23, c + 11, math.min(p(176).round(), w - 54)],
+      bichosX: const [45, 101, 133],
+      estrelas: [for (final e in computadorLargo.estrelas) [p(e[0]).round(), e[1]]],
+      chaoAltura: 6,
+      chaoPorFlor: 2,
+      ondaDivisor: 7,
+      computador: true,
+      xNoticias: w - 44,
+      xCasa: w - 27,
+      xAstro: w - 38,
+      minis: [
+        for (final m in const [[4, 0], [30, 2], [57, 3], [84, 1], [116, 0], [120, 2], [146, 1], [158, 3], [168, 0]])
+          if (p(m[0]) < w - 48) [p(m[0]).round(), m[1]],
+      ],
+      nuvens: [[p(20).round(), 6], [p(120).round(), 2], [p(168).round(), 4]],
+    );
+  }
 
   final int w;
   final int h;
@@ -47,6 +86,11 @@ class LayoutCena {
   final double chaoPorFlor;
   final double ondaDivisor;
   final bool computador;
+  final int xNoticias;
+  final int xCasa;
+  final int xAstro;
+  final List<List<int>> minis;
+  final List<List<int>> nuvens;
 
   static const iphone = LayoutCena(
     w: 90,
@@ -114,6 +158,7 @@ PixelGrid montarCena({
   bool soCasaENoticias = false,
   bool cartaNova = true,
   MomentoDoCeu ceu = MomentoDoCeu.noite,
+  List<BichoNaCena>? bichos,
 }) {
   final f = quadro;
   final buf = PixelGrid(layout.w, layout.h);
@@ -146,7 +191,7 @@ PixelGrid montarCena({
   // Nuvens passando devagar durante o dia.
   if (ceu == MomentoDoCeu.dia) {
     final passo = semMovimento ? 0 : f ~/ 8;
-    final nuvens = layout.computador ? const [[20, 6], [120, 2], [168, 4]] : const [[6, 6], [60, 3]];
+    final nuvens = layout.computador ? layout.nuvens : const [[6, 6], [60, 3]];
     for (final n in nuvens) {
       final x = (n[0] + passo) % (layout.w + 12) - 10;
       buf.stamp(kNuvem, x, n[1]);
@@ -186,21 +231,25 @@ PixelGrid montarCena({
   if (layout.computador) {
     switch (ceu) {
       case MomentoDoCeu.noite:
-        buf.stamp(kLua, 192, 14);
+        buf.stamp(kLua, layout.xAstro, 14);
       case MomentoDoCeu.dia:
-        buf.stamp(kSol, 192, 8);
+        buf.stamp(kSol, layout.xAstro, 8);
       case MomentoDoCeu.amanhecer:
         buf.stamp(kSol, 22, 26);
       case MomentoDoCeu.entardecer:
-        buf.stamp(kSol, 200, 26);
+        buf.stamp(kSol, layout.xAstro + 8, 26);
     }
   }
   for (final b in layout.bochechas) {
     buf.stamp(kBochecha, b[0], b[1]);
   }
 
+  // Bichos vivos (andando pelo jardim) ou os três parados do desenho.
+  if (bichos != null) {
+    _carimbarBichos(buf, bichos, layout.w, chao);
+  }
   const nomesBichos = ['gato', 'cao1', 'cao2'];
-  for (var k = 0; k < layout.bichosX.length; k++) {
+  for (var k = 0; bichos == null && k < layout.bichosX.length; k++) {
     final sp = kBichos[nomesBichos[k]]!;
     final bx = layout.bichosX[k];
     final pulo = alegre && (idade + k) % 4 < 2 ? 2 : 0;
@@ -208,18 +257,17 @@ PixelGrid montarCena({
   }
 
   if (layout.computador && soCasaENoticias) {
-    const minis = [[4, 0], [30, 2], [57, 3], [84, 1], [116, 0], [120, 2], [146, 1], [158, 3], [168, 0]];
-    for (final m in minis) {
+    for (final m in layout.minis) {
       final sp = kMini[m[1]];
       buf.stamp(sp, m[0], chao(m[0] + 1) - sp.length + 1);
     }
     final correio = cartaNova ? kCorreio : kCorreioBaixo;
-    final xc = LayoutCena.lugaresHome['noticias']!;
+    final xc = layout.xNoticias;
     buf.stamp(correio, xc, chao(xc + 7) - correio.length + 1);
     final casa = kCasa
         .map((l) => l.replaceAll('j', salaAcesa ? 'y' : 'r'))
         .toList();
-    final xk = LayoutCena.lugaresHome['casa']!;
+    final xk = layout.xCasa;
     buf.stamp(casa, xk, chao(xk + 5) - casa.length + 1);
   } else if (layout.computador) {
     const minis = [[4, 0], [30, 2], [57, 3], [84, 1], [116, 0], [120, 2], [146, 1], [168, 3], [224, 0]];
@@ -263,6 +311,84 @@ PixelGrid montarCena({
             const ['w', 'y', 'p'][(k + idade) % 3]);
       }
     }
+  }
+  return buf;
+}
+
+/// Carimba os bichos vivos em cima do chão, cada um no seu x (0 a 1).
+void _carimbarBichos(PixelGrid buf, List<BichoNaCena> bichos, int w, int Function(int) chao) {
+  for (final b in bichos) {
+    final largura = b.desenho.fold<int>(0, (m, l) => math.max(m, l.length));
+    final x = (b.x * (w - largura)).round();
+    final pe = math.max(chao(x + 2), chao(x + largura - 3));
+    buf.stamp(b.desenho, x, pe - b.desenho.length + 1);
+  }
+}
+
+/// Faixa do jardim para o topo das telas internas: o chão-sorriso, as
+/// florzinhas, as plantas das missões de hoje e os bichos andando. O céu
+/// é a cor de fundo do topo; aqui vêm só os enfeites dele.
+///
+/// [reservaDireita] deixa livre o canto direito, onde fica o desenho da tela.
+PixelGrid montarFaixa({
+  required int w,
+  required int h,
+  required int quadro,
+  required List<bool> feitas,
+  required List<BichoNaCena> bichos,
+  MomentoDoCeu ceu = MomentoDoCeu.noite,
+  int reservaDireita = 0,
+  bool semMovimento = false,
+}) {
+  final buf = PixelGrid(w, h);
+  final base = h - 6;
+  final meio = (w - 1) / 2;
+  int chao(int x) {
+    final u = (x - meio) / meio;
+    final v = math.max(0.0, 1 - u * u);
+    return (base + 2 * v).round();
+  }
+
+  if (ceu == MomentoDoCeu.noite) {
+    for (var k = 0; k < w ~/ 14; k++) {
+      final x = (k * 37 + 11) % w;
+      final y = 2 + (k * 13) % math.max(3, base - 16);
+      if ((quadro + k * 5) % 22 > 2) buf.set(x, y, k % 3 != 0 ? 'm' : 'y');
+    }
+  } else if (ceu == MomentoDoCeu.dia) {
+    final passo = semMovimento ? 0 : quadro ~/ 8;
+    for (final n in [[w ~/ 3, 3], [(w * .62).round(), 6]]) {
+      buf.stamp(kNuvem, (n[0] + passo) % (w + 12) - 10, n[1]);
+    }
+  }
+
+  for (var x = 0; x < w; x++) {
+    final g = chao(x);
+    final fim = [g + 2, chao(math.max(0, x - 1)), chao(math.min(w - 1, x + 1))].reduce(math.max);
+    for (var y = g; y < h; y++) {
+      buf.set(x, y, y < fim ? 'w' : 'n');
+    }
+  }
+
+  // Florzinhas espalhadas e as plantas das missões de hoje.
+  final usavel = math.max(40, w - reservaDireita);
+  for (var k = 0; k * 23 + 6 < usavel; k++) {
+    final x = k * 23 + 6;
+    final sp = kMini[k % kMini.length];
+    buf.stamp(sp, x, chao(x + 1) - sp.length + 1);
+  }
+  _carimbarBichos(buf, bichos, (usavel / JardimVivo.maxX * .95).round().clamp(40, w).toInt(), chao);
+  const lugares = [.2, .38, .56, .72];
+  for (var i = 0; i < feitas.length && i < lugares.length; i++) {
+    final nome = kOrdemFlores[i];
+    final sp = kFlores[feitas[i] ? nome : '${nome}B']!;
+    final px = (lugares[i] * usavel).round();
+    final x = px - (sp[0].length >> 1);
+    final y = chao(px) - sp.length + 1;
+    final vento = !semMovimento && (quadro + i * 7) % 20 < 6 ? 1 : 0;
+    final topo = nome == 'cacto' ? 0 : 8;
+    buf.stamp(sp.sublist(0, topo), x + vento, y);
+    buf.stamp(sp.sublist(topo), x, y + topo);
   }
   return buf;
 }

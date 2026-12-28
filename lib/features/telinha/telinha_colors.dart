@@ -42,6 +42,10 @@ const kScenePalette = <String, Color>{
   'w': Color(0xFFFFF1D6),
   'x': Color(0xFF14112F),
   'r': Color(0xFF443A8F),
+  // Bichos do Jedhai (28/12/2026): Balder cinza, Bartolomeu preto.
+  'a': Color(0xFFA3A1B5),
+  'A': Color(0xFF6F6D84),
+  'B': Color(0xFF26222F),
 };
 
 /// Estilos de texto da Home Pixel.
