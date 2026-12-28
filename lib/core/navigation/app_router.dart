@@ -16,6 +16,7 @@ import '../../features/coding/presentation/coding_task_screen.dart';
 import '../../features/coding/presentation/coding_screen.dart';
 import '../../features/telinha/telinha_home_screen.dart';
 import '../../features/telinha/telas/pixel_calendario_screen.dart';
+import '../../features/telinha/telas/pixel_casa_screen.dart';
 import '../../features/telinha/telas/pixel_missoes_screen.dart';
 import '../../features/telinha/telas/pixel_noticias_screen.dart';
 import '../../features/telinha/widgets/pixel_chassis.dart';
@@ -233,7 +234,8 @@ final List<RouteBase> appRoutes = [
   GoRoute(
     path: '/casa',
     pageBuilder: (context, state) =>
-        _buildFeaturePage(const HomeDevicesScreen(), state),
+        _buildFeaturePage(
+            kHomePixel ? const PixelCasaScreen() : const HomeDevicesScreen(), state),
   ),
   GoRoute(
     path: '/noticias',
