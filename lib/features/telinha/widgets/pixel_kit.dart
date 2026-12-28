@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/widgets/bmo_frame.dart';
 import '../pixel/face_scene.dart';
 import '../pixel/jardim_vivo.dart';
+import '../pixel/rosto.dart';
 import '../pixel/pixel_grid.dart';
 import '../telinha_colors.dart';
 import '../telinha_data.dart';
@@ -221,6 +222,13 @@ class _PixelCabecalhoState extends ConsumerState<PixelCabecalho> {
           ? 0.0
           : widget.desenho!.fold<int>(0, (m, l) => math.max(m, l.length)) * cell;
       final reserva = ((larguraDesenho + (largo ? 54 : 20) + 12) / celJardim).ceil();
+      // Onde o texto do topo acaba (estimado pelo tamanho da letra), para o
+      // sol e a lua andarem no céu livre depois dele.
+      final larguraTexto = math.max(
+        widget.titulo.length * (largo ? 46 : 34) * .62,
+        (widget.sub ?? '').length * (largo ? 16 : 13.5) * .6,
+      );
+      final livreDesde = ((tituloX + larguraTexto + 16) / celJardim).ceil();
       final faixa = montarFaixa(
         w: w,
         h: h,
@@ -228,7 +236,9 @@ class _PixelCabecalhoState extends ConsumerState<PixelCabecalho> {
         feitas: feitas,
         bichos: JardimVivo.instancia.naCena(),
         ceu: momentoDoCeu(agora),
+        agora: agora,
         reservaDireita: reserva,
+        livreDesde: livreDesde,
         semMovimento: _parado,
       );
       return Container(
@@ -255,7 +265,7 @@ class _PixelCabecalhoState extends ConsumerState<PixelCabecalho> {
               width: olhoW,
               height: olhoW / 2,
               child: ExcludeSemantics(
-                child: CustomPaint(painter: PixelGridPainter(grid: olhos(_f * JardimVivo.quadroMs ~/ 160), palette: kKitPalette, version: _f)),
+                child: CustomPaint(painter: PixelGridPainter(grid: olhos(_f * JardimVivo.quadroMs ~/ 160, noite: momentoDoCeu(agora) == MomentoDoCeu.noite), palette: kKitPalette, version: _f)),
               ),
             ),
             Positioned(
@@ -326,31 +336,22 @@ class _PixelCabecalhoState extends ConsumerState<PixelCabecalho> {
     return g;
   }
 
-  /// Os dois olhos, olhando de um lado para o outro e piscando.
-  static PixelGrid olhos(int f) {
+  /// Os olhos e a boquinha do BMO: olhos retângulo que olham de um lado
+  /// para o outro, piscam em arquinho, e a boca sorrindo embaixo. De noite o
+  /// rosto fica clarinho, para não sumir no céu escuro.
+  static PixelGrid olhos(int f, {bool noite = false}) {
     final t = PixelGrid(30, 15);
     final pisca = f % 31 < 1 && f > 3;
     const passos = [0, 0, 1, 1, 0, -1, -1, 0];
-    final dx = passos[(f >> 4) % 8];
-    const dy = 1;
-    for (final cx in const [6, 22]) {
-      const cy = 7, rx = 5, ry = 6;
-      for (var j = -ry; j <= ry; j++) {
-        for (var i = -rx; i <= rx; i++) {
-          final d = math.pow(i.abs() / (rx + .4), 2.5) + math.pow(j.abs() / (ry + .4), 2.5);
-          final pinta = pisca ? j.abs() < 1 : d <= 1;
-          if (pinta) t.set(cx + i, cy + j, 'w');
-        }
-      }
-      if (pisca) continue;
-      for (var j = -3; j <= 3; j++) {
-        for (var i = -2; i <= 2; i++) {
-          if (i.abs() < 2 || j.abs() < 3) t.set(cx + i + dx, cy + j + dy, 'n');
-        }
-      }
-      t.set(cx + dx + 1, cy + dy - 2, 'w');
-      t.set(cx + dx, cy + dy - 2, 'w');
-    }
+    desenharRosto(
+      t,
+      olhosX: const [6, 22],
+      olhoY: 4,
+      u: 2,
+      cor: noite ? 'w' : 'n',
+      fechado: pisca,
+      olha: passos[(f >> 4) % 8],
+    );
     return t;
   }
 }
@@ -533,4 +534,30 @@ void pixelAvisoRapido(BuildContext context, String texto) {
       content: Text(texto, style: PixelTexto.corpo(tamanho: 15)),
     ),
   );
+}
+
+/// Rostinho do BMO para o Chat: tela verdinha com os olhos retângulo e a
+/// boquinha, no mesmo desenho do rosto da Home.
+class PixelRostoBmo extends StatelessWidget {
+  const PixelRostoBmo({super.key, this.size = 36});
+
+  final double size;
+
+  static final PixelGrid _grade = () {
+    final g = PixelGrid(16, 16);
+    desenharRosto(g, olhosX: const [4, 11], olhoY: 7, u: 1, cor: 'n');
+    return g;
+  }();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(color: Color(0xFFAAE7D5), shape: BoxShape.circle),
+      child: ExcludeSemantics(
+        child: CustomPaint(painter: PixelGridPainter(grid: _grade, palette: kKitPalette, version: 0)),
+      ),
+    );
+  }
 }

@@ -159,6 +159,7 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
             soCasaENoticias: true,
             cartaNova: naoLidas > 0,
             ceu: momentoDoCeu(agora),
+            agora: agora,
           );
           return computador
               ? _Computador(
@@ -596,12 +597,12 @@ class _TelaComputador extends StatelessWidget {
                   width: largura * cel + 16,
                   top: oy + 34 * cel,
                   height: 26 * cel,
-                  child: InkWell(
-                    onTap: acao ?? () => ir(rota),
-                    child: Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Text(nome, style: TelinhaText.corpo(size: 16, weight: FontWeight.w700)),
-                    ),
+                  // Sem rótulo escrito (pedido de 28/12): o desenho já diz o que
+                  // é. Continua clicável, e o leitor de tela ainda fala o nome.
+                  child: Semantics(
+                    label: nome,
+                    button: true,
+                    child: InkWell(onTap: acao ?? () => ir(rota), child: const SizedBox.expand()),
                   ),
                 );
               }

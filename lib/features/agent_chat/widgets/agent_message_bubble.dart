@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/bmo_theme.dart';
 import '../../../core/widgets/bmo_frame.dart';
+import '../../telinha/widgets/pixel_kit.dart';
 import '../data/agent_message.dart';
 import 'agent_part_widgets.dart';
 import 'chat_avatar.dart';
@@ -40,10 +41,9 @@ class AgentMessageBubble extends StatelessWidget {
     if (_pixel) {
       // Rostinho do BMO nas falas dele e a inicial (J) nas suas, como no
       // chat antigo.
-      final rosto = ChatAvatar(
-        role: isUser ? AgentRole.user : AgentRole.assistant,
-        size: isMobile ? 30.0 : 36.0,
-      );
+      final rosto = isUser
+          ? ChatAvatar(role: AgentRole.user, size: isMobile ? 30.0 : 36.0)
+          : PixelRostoBmo(size: isMobile ? 30.0 : 36.0);
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: LayoutBuilder(

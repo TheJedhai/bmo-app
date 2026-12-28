@@ -64,4 +64,15 @@ void main() {
     final f = montarFaixa(w: 300, h: 39, quadro: 2, feitas: const [true, false, true], bichos: JardimVivo.instancia.naCena(), reservaDireita: 30);
     expect(f.h, 39);
   });
+
+  test('sol no meio ao meio-dia, lua no meio à meia-noite', () {
+    final meioDia = astroDoCeu(DateTime(2026, 12, 28, 12));
+    expect(meioDia.sol, isTrue);
+    expect(meioDia.t, closeTo(.5, 1e-9));
+    final meiaNoite = astroDoCeu(DateTime(2026, 12, 29));
+    expect(meiaNoite.sol, isFalse);
+    expect(meiaNoite.t, closeTo(.5, 1e-9));
+    expect(astroDoCeu(DateTime(2026, 12, 28, 7)).t, lessThan(.2));
+    expect(astroDoCeu(DateTime(2026, 12, 28, 17)).t, greaterThan(.8));
+  });
 }

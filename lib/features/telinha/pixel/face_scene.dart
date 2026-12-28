@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../telinha_colors.dart';
 import 'jardim_vivo.dart';
+import 'rosto.dart';
 import 'pixel_grid.dart';
 import 'sprites.dart';
 
@@ -159,6 +160,7 @@ PixelGrid montarCena({
   bool cartaNova = true,
   MomentoDoCeu ceu = MomentoDoCeu.noite,
   List<BichoNaCena>? bichos,
+  DateTime? agora,
 }) {
   final f = quadro;
   final buf = PixelGrid(layout.w, layout.h);
@@ -198,6 +200,12 @@ PixelGrid montarCena({
     }
   }
 
+  // Sol de dia e lua de noite andando num arco pelo céu, conforme a hora:
+  // nascem à esquerda (6h / 18h), ficam no alto do meio ao meio-dia e à
+  // meia-noite, e se põem à direita. Ficam atrás do chão, dos olhos e da casa.
+  carimbarAstro(buf, agora ?? DateTime.now(),
+      xMin: 14, xMax: layout.w - 14, yTopo: 2, yBaixo: layout.computador ? 36 : 30);
+
   // Chão: a linha clara é o sorriso.
   for (var x = 0; x < layout.w; x++) {
     final g = chao(x);
@@ -223,23 +231,21 @@ PixelGrid montarCena({
           ? const [-2, -1, 1, 2][math.min(3, math.max(0, abrindo!.canteiro))]
           : const [0, 0, 1, 1, 0, -1, -1, 0][(f >> 4) % 8];
   final desce = voz == VozEstado.ouvindo ? -2 : (atento ? 2 : 0);
-  for (final ox in layout.olhosX) {
-    _olho(buf, ox, layout.olhoY, layout.olhoRx, layout.olhoRy, modo, olha,
-        desce);
-  }
+  // Rosto simples: olhos retângulo, piscar em arquinho e boquinha. De noite
+  // o preto sumiria no céu escuro, então o rosto fica clarinho.
+  desenharRosto(
+    buf,
+    olhosX: layout.olhosX,
+    olhoY: layout.olhoY,
+    u: layout.computador ? 4 : 3,
+    cor: ceu == MomentoDoCeu.noite ? 'w' : 'x',
+    fechado: modo != _Olho.aberto,
+    falando: voz == VozEstado.falando && !semMovimento && f % 4 < 2,
+    olha: olha,
+    desce: desce,
+  );
 
-  if (layout.computador) {
-    switch (ceu) {
-      case MomentoDoCeu.noite:
-        buf.stamp(kLua, layout.xAstro, 14);
-      case MomentoDoCeu.dia:
-        buf.stamp(kSol, layout.xAstro, 8);
-      case MomentoDoCeu.amanhecer:
-        buf.stamp(kSol, 22, 26);
-      case MomentoDoCeu.entardecer:
-        buf.stamp(kSol, layout.xAstro + 8, 26);
-    }
-  }
+
   for (final b in layout.bochechas) {
     buf.stamp(kBochecha, b[0], b[1]);
   }
@@ -339,10 +345,18 @@ PixelGrid montarFaixa({
   required List<BichoNaCena> bichos,
   MomentoDoCeu ceu = MomentoDoCeu.noite,
   int reservaDireita = 0,
+  int livreDesde = 0,
   bool semMovimento = false,
+  DateTime? agora,
 }) {
   final buf = PixelGrid(w, h);
   final base = h - 6;
+  // Sol e lua no arco do céu do topo, no pedaço livre entre o nome da tela e
+  // o desenho da direita (para não passar por trás do texto).
+  var xMin = math.max(10, livreDesde + 6);
+  final xMax = w - math.max(10, reservaDireita + 6);
+  if (xMax - xMin < 40) xMin = 10;
+  carimbarAstro(buf, agora ?? DateTime.now(), xMin: xMin, xMax: xMax, yTopo: 1, yBaixo: math.max(2, base - 12));
   final meio = (w - 1) / 2;
   int chao(int x) {
     final u = (x - meio) / meio;
@@ -396,31 +410,23 @@ PixelGrid montarFaixa({
 
 enum _Olho { aberto, feliz, piscando }
 
-void _olho(PixelGrid buf, int cx, int cy, int rx, int ry, _Olho modo, int olha,
-    int desce) {
-  for (var y = -ry; y <= ry; y++) {
-    for (var x = -rx; x <= rx; x++) {
-      final d = math.pow(x.abs() / (rx + .4), 2.5) +
-          math.pow(y.abs() / (ry + .4), 2.5);
-      final pinta = switch (modo) {
-        _Olho.aberto => d <= 1,
-        _Olho.feliz => d <= 1 && d > .3 && y < 0,
-        _Olho.piscando => y.abs() < 1.1,
-      };
-      if (pinta) buf.set(cx + x, cy + y, 'w');
-    }
-  }
-  if (modo != _Olho.aberto) return;
-  final a = (rx * .56).round();
-  final b = (ry * .6).round();
-  for (var y = -b; y <= b; y++) {
-    for (var x = -a; x <= a; x++) {
-      if (math.pow(x.abs() / (a + .3), 2.5) + math.pow(y.abs() / (b + .3), 2.5) <=
-          1) {
-        buf.set(cx + x + olha, cy + y + desce, 'x');
-      }
-    }
-  }
-  buf.stamp(const ['ww', 'ww'], cx + olha + 1, cy + desce - b + 2);
-  buf.stamp(const ['w'], cx + olha - 2, cy + desce + b - 2);
+
+/// Onde o astro está agora: o sol entre 6h e 18h, a lua no resto. [t] vai de
+/// 0 (nascendo, à esquerda) a 1 (se pondo, à direita); 0,5 é o meio-dia (sol)
+/// ou a meia-noite (lua).
+({bool sol, double t}) astroDoCeu(DateTime agora) {
+  final h = agora.hour + agora.minute / 60;
+  if (h >= 6 && h < 18) return (sol: true, t: (h - 6) / 12);
+  return (sol: false, t: ((h - 18) % 24) / 12);
+}
+
+/// Carimba o sol ou a lua no arco: centro de [xMin] a [xMax], topo do
+/// desenho de [yBaixo] (nas pontas) até [yTopo] (no alto do arco).
+void carimbarAstro(PixelGrid buf, DateTime agora,
+    {required int xMin, required int xMax, required int yTopo, required int yBaixo}) {
+  final a = astroDoCeu(agora);
+  final sp = a.sol ? kSol : kLua;
+  final cx = xMin + (xMax - xMin) * a.t;
+  final y = yTopo + (yBaixo - yTopo) * (1 - math.sin(math.pi * a.t));
+  buf.stamp(sp, (cx - sp.first.length / 2).round(), y.round());
 }
