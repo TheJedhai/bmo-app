@@ -120,21 +120,54 @@ class JardimVivo {
 }
 
 /// Desenho do bicho no quadro atual, virado para onde ele olha.
+///
+/// São os mesmos desenhos de frente que já estavam na Home (gato e
+/// cachorros), só com as cores de cada um e animados (pedido de 28/12/2026).
 List<String> desenhoDo(BichoVivo b) {
-  final s = _sprites[b.nome]!;
-  final List<String> base;
+  final f = _bichos[b.nome]!;
+  final base = f.base;
+  final List<String> quadro;
   switch (b.acao) {
     case AcaoBicho.andando:
-      base = (b.passo ~/ 2).isEven ? s.andaA : s.andaB;
+      quadro = (b.passo ~/ 2).isEven ? base : _troca(base, base.length - 1, f.pernasB);
     case AcaoBicho.parado:
-      // Cachorro abana o rabo; gato fica sentado quietinho.
-      base = b.especie == Especie.cao && (b.passo ~/ 3).isOdd ? s.abana : s.parado;
+      // Cachorro abana o rabo; gato fica quietinho.
+      quadro = b.especie == Especie.cao && (b.passo ~/ 3).isOdd ? _rabo(base) : base;
     case AcaoBicho.cheirando:
+      // Abaixa a cabeça até o chão, uma e duas linhas, como quem fareja.
+      quadro = _cabecaBaixa(base, (b.passo ~/ 3).isEven ? 1 : 2);
     case AcaoBicho.lambendo:
-      base = (b.passo ~/ 3).isEven ? s.acaoA : s.acaoB;
+      // Fecha os olhos e põe a linguinha para fora e para dentro.
+      final olhosFechados = _troca(base, f.linhaOlhos, f.olhosFechados);
+      quadro = (b.passo ~/ 3).isEven ? _troca(olhosFechados, f.linhaOlhos + 2, f.lingua) : olhosFechados;
   }
-  final virado = b.dir >= 0 ? base : [for (final l in base) l.split('').reversed.join()];
+  final virado = b.dir >= 0 ? quadro : [for (final l in quadro) l.split('').reversed.join()];
   return b.nome == 'Bartolomeu' ? _contorno(virado) : virado;
+}
+
+List<String> _troca(List<String> s, int linha, String nova) => [
+      for (var i = 0; i < s.length; i++) i == linha ? nova : s[i],
+    ];
+
+/// Rabo um pouco mais alto (colunas da direita sobem uma linha).
+List<String> _rabo(List<String> s) {
+  final out = [...s];
+  for (var y = 4; y < s.length - 2; y++) {
+    final de = s[y + 1];
+    out[y] = s[y].substring(0, 9) + de.substring(9);
+  }
+  return out;
+}
+
+/// Cabeça [n] linhas mais baixa: a cabeça (6 primeiras linhas) desce e o
+/// corpo encolhe, os pés continuam no chão.
+List<String> _cabecaBaixa(List<String> s, int n) {
+  final vazio = '.' * s.first.length;
+  return [
+    for (var i = 0; i < n; i++) vazio,
+    ...s.sublist(0, 6),
+    ...s.sublist(6 + n),
+  ];
 }
 
 /// O Bartolomeu é todo preto: uma beirada lilás em cima, como luz da lua,
@@ -154,63 +187,56 @@ List<String> _contorno(List<String> rows) {
   return out;
 }
 
-class _Folhas {
-  const _Folhas({required this.andaA, required this.andaB, required this.parado, required this.abana, required this.acaoA, required this.acaoB});
-  final List<String> andaA;
-  final List<String> andaB;
-  final List<String> parado;
-  final List<String> abana;
-  final List<String> acaoA;
-  final List<String> acaoB;
+class _Bicho {
+  const _Bicho({
+    required this.base,
+    required this.pernasB,
+    this.linhaOlhos = 3,
+    this.olhosFechados = '',
+    this.lingua = '',
+  });
+
+  /// Desenho de frente, parado (o mesmo formato dos bichos antigos).
+  final List<String> base;
+
+  /// Última linha no segundo passo da caminhada.
+  final String pernasB;
+
+  /// Gatos: linha dos olhos, a mesma linha com os olhos fechados e a linha
+  /// de baixo do focinho com a língua.
+  final int linhaOlhos;
+  final String olhosFechados;
+  final String lingua;
 }
 
-// Desenhos de lado, olhando para a direita. Letras da paleta da cena:
-// a = cinza, A = cinza escuro, B = preto, w = branco, k = marrom,
-// t = caramelo, x = olho/focinho, p = rosinha, y = amarelo, c = lilás.
+// Letras da paleta da cena: a = cinza, A = cinza escuro, B = preto,
+// w = branco, k = marrom, t = caramelo, c = lilás, x = olho, p = rosinha,
+// y = amarelo.
 
-// Balder: cachorro cinza com as patinhas brancas.
-const _balder = _Folhas(
-  andaA: ['..........AA..', '.........aaaa.', '.........aaxax', 'A........aaaa.', '.A.aaaaaaaaa..', '..aaaaaaaaaa..', '..aaaaaaaaaa..', '..a.a....a.a..', '..w.w....w.w..'],
-  andaB: ['..........AA..', '.........aaaa.', '.........aaxax', 'A........aaaa.', '.A.aaaaaaaaa..', '..aaaaaaaaaa..', '..aaaaaaaaaa..', '...a.a..a.a...', '...w.w..w.w...'],
-  parado: ['..........AA..', '.........aaaa.', '.........aaxax', 'A........aaaa.', '.A.aaaaaaaaa..', '..aaaaaaaaaa..', '..aaaaaaaaaa..', '..a.a....a.a..', '..w.w....w.w..'],
-  abana: ['..........AA..', '.........aaaa.', 'A........aaxax', '.A.......aaaa.', '...aaaaaaaaa..', '..aaaaaaaaaa..', '..aaaaaaaaaa..', '..a.a....a.a..', '..w.w....w.w..'],
-  acaoA: ['..............', '..............', '..............', 'A.............', '.A.aaaaaaaAA..', '..aaaaaaaaaaaa', '..aaaaaaaaaxaa', '..a.a....a.aax', '..w.w....w.w..'],
-  acaoB: ['..............', '..............', '..............', 'A.............', '.A.aaaaaaaAA..', '..aaaaaaaaaaaa', '..aaaaaaaaaxaa', '..a.a....a.aa.', '..w.w....w.wx.'],
-);
-
-// Zuko: cachorro branco com mancha marrom sobre o olho esquerdo.
-const _zuko = _Folhas(
-  andaA: ['..........cc..', '.........wkkw.', '.........wkxwx', 'c........wwww.', '.c.wwwwwwwww..', '..wwwwwwwwww..', '..wwwwwwwwww..', '..w.w....w.w..', '..c.c....c.c..'],
-  andaB: ['..........cc..', '.........wkkw.', '.........wkxwx', 'c........wwww.', '.c.wwwwwwwww..', '..wwwwwwwwww..', '..wwwwwwwwww..', '...w.w..w.w...', '...c.c..c.c...'],
-  parado: ['..........cc..', '.........wkkw.', '.........wkxwx', 'c........wwww.', '.c.wwwwwwwww..', '..wwwwwwwwww..', '..wwwwwwwwww..', '..w.w....w.w..', '..c.c....c.c..'],
-  abana: ['..........cc..', '.........wkkw.', 'c........wkxwx', '.c.......wwww.', '...wwwwwwwww..', '..wwwwwwwwww..', '..wwwwwwwwww..', '..w.w....w.w..', '..c.c....c.c..'],
-  acaoA: ['..............', '..............', '..............', 'c.............', '.c.wwwwwwwcc..', '..wwwwwwwwkkww', '..wwwwwwwwkxww', '..w.w....w.wwx', '..c.c....c.c..'],
-  acaoB: ['..............', '..............', '..............', 'c.............', '.c.wwwwwwwcc..', '..wwwwwwwwkkww', '..wwwwwwwwkxww', '..w.w....w.ww.', '..c.c....c.cx.'],
-);
-
-// Bartolomeu: gato todo preto com o nariz rosinha.
-const _bartolomeu = _Folhas(
-  andaA: ['.........B.B.', 'B........BBBB', 'B........ByBp', '.B.......BBBB', '.BBBBBBBBBBB.', '..BBBBBBBBB..', '..B.B...B.B..', '..B.B...B.B..'],
-  andaB: ['.........B.B.', 'B........BBBB', 'B........ByBp', '.B.......BBBB', '.BBBBBBBBBBB.', '..BBBBBBBBB..', '...B.B.B.B...', '...B.B.B.B...'],
-  parado: ['.........B.B.', '.........BBBB', '.........ByBp', 'B........BBBB', 'B.......BBBB.', '.B.BBBBBBBB..', '..BBBBBBBBB..', '..BB.BBBBBB..'],
-  abana: ['.........B.B.', '.........BBBB', '.........ByBp', 'B........BBBB', 'B.......BBBB.', '.B.BBBBBBBB..', '..BBBBBBBBB..', '..BB.BBBBBB..'],
-  acaoA: ['.........B.B.', '.........BBBB', '.........ByBB', 'B.......BBBpB', 'B.......BBBpB', '.B.BBBBBBBBB.', '..BBBBBBBBB..', '..BB.BBBBBB..'],
-  acaoB: ['.........B.B.', '.........BBBB', '.........ByBB', 'B.......BBBBB', 'B.......BBBpB', '.B.BBBBBBBBB.', '..BBBBBBBBB..', '..BB.BBBBBB..'],
-);
-
-// Nyako: gato branco com mancha rajada na cabeça.
-const _nyako = _Folhas(
-  andaA: ['.........t.t.', 'w........tktk', 'w........kxtp', '.w.......wwww', '.wwwwwwwwwww.', '..wwwwwwwww..', '..w.w...w.w..', '..w.w...w.w..'],
-  andaB: ['.........t.t.', 'w........tktk', 'w........kxtp', '.w.......wwww', '.wwwwwwwwwww.', '..wwwwwwwww..', '...w.w.w.w...', '...w.w.w.w...'],
-  parado: ['.........t.t.', '.........tktk', '.........kxtp', 'w........wwww', 'w.......wwww.', '.w.wwwwwwww..', '..wwwwwwwww..', '..ww.wwwwww..'],
-  abana: ['.........t.t.', '.........tktk', '.........kxtp', 'w........wwww', 'w.......wwww.', '.w.wwwwwwww..', '..wwwwwwwww..', '..ww.wwwwww..'],
-  acaoA: ['.........t.t.', '.........tktk', '.........kxtw', 'w.......wwwpw', 'w.......wwwpw', '.w.wwwwwwwww.', '..wwwwwwwww..', '..ww.wwwwww..'],
-  acaoB: ['.........t.t.', '.........tktk', '.........kxtw', 'w.......wwwww', 'w.......wwwpw', '.w.wwwwwwwww.', '..wwwwwwwww..', '..ww.wwwwww..'],
-);
-
-const _sprites = <String, _Folhas>{
-  'Balder': _balder,
-  'Zuko': _zuko,
-  'Bartolomeu': _bartolomeu,
-  'Nyako': _nyako,
+const _bichos = <String, _Bicho>{
+  // Balder: o cachorro de antes, cinza, com as patinhas brancas.
+  'Balder': _Bicho(
+    base: ['..aaaaa....', '.AaaaaaaA..', 'AAaaaaaaAA.', 'AAaxaaxaAA.', 'AAaaaaaaAA.', '.AaaxxaaA..', '..aaaaaa..a', '..aaaaaa.aa', '..aaaaaaaaa', '..aaaaaaaa.', '..aaaaaaaa.', '..ww.ww.ww.'],
+    pernasB: '...ww.ww.w.',
+  ),
+  // Zuko: o cachorro branco, com a mancha marrom sobre o olho esquerdo
+  // (à direita de quem olha, porque ele está de frente).
+  'Zuko': _Bicho(
+    base: ['..wwwww....', '.cwwwwwwc..', 'ccwwwkkwcc.', 'ccwxwkxwcc.', 'ccwwwkkwcc.', '.cwwxxwwc..', '..wwwwww..w', '..wwwwww.ww', '..wwwwwwwww', '..wwwwwwww.', '..wwwwwwww.', '..cc.cc.cc.'],
+    pernasB: '...cc.cc.c.',
+  ),
+  // Bartolomeu: o gato de antes, todo preto, olhos amarelos e nariz rosinha.
+  'Bartolomeu': _Bicho(
+    base: ['B.....B....', 'BB...BB....', 'BBBBBBB....', 'ByBBByB....', 'BBBpBBB..B.', '.BBBBB....B', '.BBBBBB...B', '.BBBBBBB..B', '.BBBBBBBB.B', '.BBBBBBBBB.', '.BB.BB.BB..'],
+    pernasB: '..BB.BB.B..',
+    olhosFechados: 'BBBBBBB....',
+    lingua: '.BBpBB....B',
+  ),
+  // Nyako: o gato branco, com a mancha rajada no alto da cabeça.
+  'Nyako': _Bicho(
+    base: ['k.....k....', 'kt...tk....', 'wtktktw....', 'wxwwwxw....', 'wwwpwww..w.', '.wwwww....w', '.wwwwww...w', '.wwwwwww..w', '.wwwwwwww.w', '.wwwwwwwww.', '.cc.cc.cc..'],
+    pernasB: '..cc.cc.c..',
+    olhosFechados: 'wkwwwkw....',
+    lingua: '.wwpww....w',
+  ),
 };
