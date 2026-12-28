@@ -6,12 +6,13 @@ import 'package:flutter/material.dart';
 /// na rota `/telinha`. Quando ela virar o padrão, estas cores passam para
 /// `bmo_theme.dart` e as antigas saem.
 class TelinhaColors {
-  static const corpo = Color(0xFFFF9B7B); // pêssego do aparelho (cor ainda em aberto)
-  static const corpoClaro = Color(0xFFFFC2AC);
-  static const corpoSombra = Color(0xFFD9674A);
-  static const tecla = Color(0xFFFFC2AC);
+  // Corpo do aparelho: #59B29B, escolhido pelo Jedhai em 28/12/2026.
+  static const corpo = Color(0xFF59B29B);
+  static const corpoClaro = Color(0xFF8ED0BE); // faixa clara sob a tela
+  static const corpoSombra = Color(0xFF3A8C76); // sombra das teclas
+  static const tecla = Color(0xFFA9DECF);
   static const teclaAtiva = Color(0xFFFFF1D6);
-  static const teclaTinta = Color(0xFF7A2B24);
+  static const teclaTinta = Color(0xFF143A31); // ícones e rótulos das teclas
   static const amarelo = Color(0xFFFFD25E);
   static const tela = Color(0xFF2C2568);
   static const rosto = Color(0xFF1B1745);

@@ -31,4 +31,3 @@ cada missão de hoje é uma planta que abre quando é concluída. Nada murcha.
 - O desenho mostra "41 vezes" por hábito; o servidor ainda não liga as
   ocorrências da mesma recorrente, então a linha mostra o prazo.
 - Contadores dos lugares (Notícias não lidas, Coding) ainda não aparecem.
-- Cor do corpo do aparelho (pêssego) continua em aberto.
