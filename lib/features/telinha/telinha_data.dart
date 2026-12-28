@@ -43,12 +43,6 @@ final jardimProvider = Provider<AsyncValue<JardimDoDia>>((ref) {
   });
 });
 
-/// Missões que vencem hoje (ou já venceram), para o botão e a coluna de
-/// Missões da Home. Não mexem mais nas flores.
-final missoesDeHojeProvider = Provider<AsyncValue<List<Task>>>((ref) {
-  final pendentes = ref.watch(dashboardMissionsProvider);
-  return pendentes.whenData((l) => l.where(_venceAteHoje).toList());
-});
 
 /// Filtros das missões que a Home Pixel lê.
 ///

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/identity/identity_provider.dart';
 import '../../core/identity/identity_state.dart';
 import '../../core/time/current_minute_provider.dart';
 import '../../core/widgets/bmo_frame.dart';
@@ -123,13 +124,13 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
   Widget build(BuildContext context) {
     final canteiros = ref.watch(canteirosProvider).valueOrNull ?? const [];
     final jardim = ref.watch(jardimProvider).valueOrNull ?? JardimDoDia.vazio;
-    final missoesHoje = ref.watch(missoesDeHojeProvider).valueOrNull?.length ?? 0;
     final agora = ref.watch(currentMinuteProvider);
     final luzes = ref.watch(devicesProvider).valueOrNull ?? const {};
     final eventos = ref.watch(upcomingEventsProvider(3)).valueOrNull ?? const [];
     final presenca = ref.watch(presenceControllerProvider).valueOrNull;
     final features = ref.watch(enabledFeaturesProvider);
     final naoLidas = ref.watch(unreadCountProvider).valueOrNull ?? 0;
+    final avisos = ref.watch(unreadBadgesProvider).valueOrNull ?? UnreadCounts.none;
 
     final idade = _abrindo == null ? 99 : _quadro - _abrindo!.quadro;
     final marcado = _ultimoMarcado != null && _quadro - _quadroMarcado < 14 ? _ultimoMarcado : null;
@@ -143,7 +144,6 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
     final dados = _DadosHome(
       canteiros: canteiros,
       jardim: jardim,
-      missoesHoje: missoesHoje,
       fala: fala,
       hora: hourFormatter.format(agora),
       data: DateFormat("EEEE, d 'de' MMMM", 'pt_BR').format(agora),
@@ -155,6 +155,8 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
       concluindo: _concluindo,
       ceu: corDoCeu(agora),
       cartaNova: naoLidas > 0,
+      noticiasNaoLidas: naoLidas,
+      codingNaoLidas: avisos.coding,
     );
 
     return Material(
@@ -227,7 +229,6 @@ class _DadosHome {
   const _DadosHome({
     required this.canteiros,
     required this.jardim,
-    required this.missoesHoje,
     required this.fala,
     required this.hora,
     required this.data,
@@ -239,6 +240,8 @@ class _DadosHome {
     required this.concluindo,
     required this.ceu,
     required this.cartaNova,
+    this.noticiasNaoLidas = 0,
+    this.codingNaoLidas = 0,
   });
 
   /// Missões de hoje (coluna Missões do computador).
@@ -247,8 +250,6 @@ class _DadosHome {
   /// Hábitos de hoje: as flores do jardim.
   final JardimDoDia jardim;
 
-  /// Quantas missões vencem hoje (ou já venceram).
-  final int missoesHoje;
   final String fala;
   final String hora;
   final String data;
@@ -264,6 +265,10 @@ class _DadosHome {
 
   /// Há notícia para ler: a bandeirinha da caixa de correio fica levantada.
   final bool cartaNova;
+
+  /// Contadores dos lugares do jardim no iPhone (notícias e Coding).
+  final int noticiasNaoLidas;
+  final int codingNaoLidas;
 }
 
 typedef _AoTocar = Future<void> Function(int canteiro, Canteiro c);
@@ -376,17 +381,19 @@ class _Iphone extends StatelessWidget {
                       ),
                     ),
                   ),
+                  // Só o meio rola (quando há mais de 4 hábitos). Os lugares
+                  // ficam sempre à vista no pé da tela, como no desenho
+                  // original: todas as telas a um toque (pedido de 28/12/2026).
                   Expanded(
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
                       children: [
                         Semantics(
                           liveRegion: true,
                           child: Text(dados.fala,
                               textAlign: TextAlign.center, style: TelinhaText.fala),
                         ),
-                        const SizedBox(height: 4),
-                        _CabecalhoHabitos(ir: ir),
+                        const SizedBox(height: 2),
                         for (var i = 0; i < dados.jardim.habitos.length; i++)
                           _LinhaHabito(
                             habito: dados.jardim.habitos[i],
@@ -398,17 +405,7 @@ class _Iphone extends StatelessWidget {
                             texto: 'Criar um hábito',
                             aoTocar: () => ir('/habitos'),
                           ),
-                        const SizedBox(height: 8),
-                        // As missões saíram do jardim, mas continuam a um toque.
-                        _Chip(
-                          icone: kIcones['missoes']!,
-                          corIcone: TelinhaColors.amarelo,
-                          texto: dados.missoesHoje == 0
-                              ? 'Missões: nada para hoje'
-                              : 'Missões: ${dados.missoesHoje} ${dados.missoesHoje == 1 ? 'para hoje' : 'hoje'}',
-                          aoTocar: () => ir('/missoes'),
-                        ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 6),
                         Row(
                           children: [
                             Expanded(
@@ -443,9 +440,17 @@ class _Iphone extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
-                        _Lugares(coding: dados.coding, cartaNova: dados.cartaNova, ir: ir),
                       ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
+                    child: _Lugares(
+                      coding: dados.coding,
+                      cartaNova: dados.cartaNova,
+                      noticias: dados.noticiasNaoLidas,
+                      codingAvisos: dados.codingNaoLidas,
+                      ir: ir,
                     ),
                   ),
                 ],
@@ -471,22 +476,32 @@ class _Iphone extends StatelessWidget {
   }
 }
 
-/// Os lugares do jardim (iPhone): atalhos para as outras telas.
+/// Os lugares do jardim (iPhone): atalhos para as telas que não têm tecla,
+/// sempre à vista no pé da tela, com o contador de cada uma.
 class _Lugares extends StatelessWidget {
-  const _Lugares({required this.coding, required this.cartaNova, required this.ir});
+  const _Lugares({
+    required this.coding,
+    required this.cartaNova,
+    required this.ir,
+    this.noticias = 0,
+    this.codingAvisos = 0,
+  });
 
   final bool coding;
   final bool cartaNova;
+  final int noticias;
+  final int codingAvisos;
   final void Function(String) ir;
 
   @override
   Widget build(BuildContext context) {
-    final itens = <(String, List<String>, VoidCallback)>[
-      ('Casa', kCasa, () => ir('/casa')),
-      ('Notícias', cartaNova ? kCorreio : kCorreioBaixo, () => ir('/noticias')),
-      ('Galeria', kCavalete, () => ir('/galeria')),
-      if (coding) ('Coding', kComputador, () => ir('/coding')),
-      ('Cofre', kBau, () => ir('/cofre')),
+    final itens = <(String, List<String>, VoidCallback, int)>[
+      ('Hábitos', kFlores['sol']!, () => ir('/habitos'), 0),
+      ('Casa', kCasa, () => ir('/casa'), 0),
+      ('Notícias', cartaNova ? kCorreio : kCorreioBaixo, () => ir('/noticias'), noticias),
+      ('Galeria', kCavalete, () => ir('/galeria'), 0),
+      if (coding) ('Coding', kComputador, () => ir('/coding'), codingAvisos),
+      ('Cofre', kBau, () => ir('/cofre'), 0),
     ];
     return Semantics(
       container: true,
@@ -495,28 +510,63 @@ class _Lugares extends StatelessWidget {
         children: [
           for (final it in itens)
             Expanded(
-              child: InkWell(
-                onTap: it.$3,
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  height: 72,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      SizedBox(
-                        width: 46,
-                        height: 36,
-                        child: CustomPaint(
-                          painter: PixelGridPainter(
-                            grid: _spriteGrid(it.$2.map((l) => l.replaceAll('j', 'y')).toList()),
-                            palette: kScenePalette,
-                            version: 0,
+              child: Semantics(
+                button: true,
+                label: it.$4 > 0 ? '${it.$1}, ${it.$4} novas' : it.$1,
+                child: InkWell(
+                  onTap: it.$3,
+                  borderRadius: BorderRadius.circular(10),
+                  child: SizedBox(
+                    height: 66,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        SizedBox(
+                          width: 46,
+                          height: 34,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Positioned.fill(
+                                child: CustomPaint(
+                                  painter: PixelGridPainter(
+                                    grid: _spriteGrid(it.$2.map((l) => l.replaceAll('j', 'y')).toList()),
+                                    palette: kScenePalette,
+                                    version: 0,
+                                  ),
+                                ),
+                              ),
+                              if (it.$4 > 0)
+                                Positioned(
+                                  right: -4,
+                                  top: -6,
+                                  child: ExcludeSemantics(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                                      constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+                                      decoration: BoxDecoration(
+                                        color: TelinhaColors.coral,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(it.$4 > 99 ? '99+' : '${it.$4}',
+                                          style: TelinhaText.corpo(size: 12, weight: FontWeight.w800, color: TelinhaColors.textoCeu)),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(it.$1, style: TelinhaText.corpo(size: 13, weight: FontWeight.w700)),
-                    ],
+                        const SizedBox(height: 4),
+                        ExcludeSemantics(
+                          child: Text(it.$1,
+                              maxLines: 1,
+                              overflow: TextOverflow.fade,
+                              softWrap: false,
+                              style: TelinhaText.corpo(size: 12.5, weight: FontWeight.w700)),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1073,32 +1123,6 @@ class _LinhaMissao extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// "Hábitos de hoje" com o link para a tela Hábitos (iPhone).
-class _CabecalhoHabitos extends StatelessWidget {
-  const _CabecalhoHabitos({required this.ir});
-
-  final void Function(String) ir;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text('HÁBITOS DE HOJE',
-                style: TelinhaText.corpo(size: 12.5, weight: FontWeight.w800, color: TelinhaColors.textoSuave)),
-          ),
-        ),
-        TextButton(
-          onPressed: () => ir('/habitos'),
-          child: Text('ver todos', style: TelinhaText.corpo(size: 14, color: TelinhaColors.azulTexto)),
-        ),
-      ],
     );
   }
 }

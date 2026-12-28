@@ -73,11 +73,16 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Home do iPhone: hábitos e o botão de Missões', (tester) async {
+  testWidgets('Home do iPhone: hábitos e todos os lugares à vista', (tester) async {
     await _monta(tester, const Size(390, 844));
-    expect(find.text('HÁBITOS DE HOJE'), findsOneWidget);
     expect(find.text('Tomar remédio'), findsOneWidget);
-    expect(find.textContaining('Missões:'), findsOneWidget);
+    // Os lugares ficam fixos no pé da tela, sem precisar rolar.
+    for (final lugar in ['Hábitos', 'Casa', 'Notícias', 'Galeria', 'Cofre']) {
+      // "Casa" também é o chip da luz quando não há luz da sala.
+      final f = find.text(lugar).last;
+      expect(tester.getBottomLeft(f).dy, lessThan(844), reason: lugar);
+      expect(f.hitTestable(), findsOneWidget, reason: lugar);
+    }
     await tester.pumpWidget(const SizedBox());
   });
 }
