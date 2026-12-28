@@ -60,8 +60,14 @@ class PixelChassis extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Topo(topo: topo, compacto: !computador),
-              Expanded(child: child),
+              if (!pixelTemTopoProprio(location)) _Topo(topo: topo, compacto: !computador),
+              Expanded(
+                // As telas refeitas não têm Scaffold próprio; este dá lugar
+                // aos avisos rápidos (SnackBar) delas.
+                child: pixelTemTopoProprio(location)
+                    ? Scaffold(backgroundColor: Colors.transparent, body: child)
+                    : child,
+              ),
             ],
           ),
         ),
@@ -140,6 +146,12 @@ class PixelChassis extends ConsumerWidget {
     );
   }
 }
+
+/// Telas que já foram refeitas igual ao quadro e desenham o próprio topo
+/// (olhos, nome e sorriso). As outras ganham o topo simples daqui.
+const kRotasPixel = <String>{'/missoes'};
+
+bool pixelTemTopoProprio(String location) => kRotasPixel.contains(location);
 
 /// Nome e desenho do topo de cada tela.
 class _TopoInfo {

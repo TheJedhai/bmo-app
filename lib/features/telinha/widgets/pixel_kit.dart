@@ -1,0 +1,503 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../../../core/widgets/bmo_frame.dart';
+import '../pixel/pixel_grid.dart';
+import '../telinha_colors.dart';
+
+/// Peças comuns das telas internas da versão Pixel, copiadas do quadro
+/// "App na telinha": topo com olhos e sorriso, botões, fichas, títulos e
+/// os ícones de pixel.
+
+// ------------------------------------------------------------------
+// Cores e letras dos ícones
+// ------------------------------------------------------------------
+
+class PixelCores {
+  static const fundoItem = Color(0xFF1B1745); // botões e campos
+  static const destaque = Color(0xFF3A3180); // item aberto / pedido
+  static const roxo = Color(0xFF5B50B8);
+  static const lilas = Color(0xFFC9C2F2);
+  static const lilasClaro = Color(0xFFE4DEFF);
+  static const creme = Color(0xFFFFF1D6);
+  static const tinta = Color(0xFF14112F);
+  static const verde = Color(0xFF6BE39A);
+  static const amarelo = Color(0xFFFFD25E);
+  static const coral = Color(0xFFFF7A59);
+  static const perigo = Color(0xFFFF9B8A);
+  static const rosa = Color(0xFFFF8FB1);
+  static const azul = Color(0xFF7CCBFF);
+  static const forado = Color(0xFF9C92DC);
+}
+
+/// Letras usadas nos ícones daqui.
+const kKitPalette = <String, Color>{
+  'n': Color(0xFF14112F),
+  'w': Color(0xFFFFF1D6),
+  'v': Color(0xFF6BE39A),
+  'c': Color(0xFFFF7A59),
+  'm': Color(0xFF8F5A4B),
+  'y': Color(0xFFFFD25E),
+  'b': Color(0xFF7CCBFF),
+  'p': Color(0xFFFF8FB1),
+  'r': Color(0xFF5B50B8),
+  'l': Color(0xFFC9C2F2),
+  't': Color(0xFFF0B98D),
+  'q': Color(0xFF1B1745),
+  'Q': Color(0xFF3A3180),
+  'a': Color(0xFFA896FF),
+  'd': Color(0xFFD9674A),
+  'e': Color(0xFF143A31),
+  's': Color(0xFF2C2568),
+};
+
+/// Ícones de uma cor só (pintados com a cor que for passada).
+class PixelIcones {
+  static const mais = ['....##....', '....##....', '....##....', '....##....', '##########', '##########', '....##....', '....##....', '....##....', '....##....'];
+  static const pontos = ['.........', '##.##.##.', '##.##.##.', '.........'];
+  static const setaEsq = ['...##', '..##.', '.##..', '##...', '.##..', '..##.', '...##'];
+  static const setaDir = ['##...', '.##..', '..##.', '...##', '..##.', '.##..', '##...'];
+  static const setaBaixo = ['##.....##', '.##...##.', '..##.##..', '...###...', '....#....'];
+  static const filtro = ['###.######', '###.######', '..........', '######.###', '######.###', '..........', '##.#######', '##.#######'];
+  static const coracao = ['.###.###.', '#########', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....'];
+  static const mic = ['...###...', '...###...', '...###...', '#..###..#', '#..###..#', '##.....##', '.##...##.', '..#####..', '....#....', '..#####..'];
+  static const enviar = ['#.........', '###.......', '#####.....', '##.#####..', '##....####', '##.#####..', '#####.....', '###.......', '#.........'];
+  static const tique = ['.........#', '........##', '##...##...', '###.##....', '.####.....', '..##......'];
+  static const cadeado = ['..#####..', '.##...##.', '.##...##.', '.##...##.', '#########', '#########', '####.####', '####.####', '#########', '#########'];
+  static const baixar = ['....##....', '....##....', '....##....', '.##.##.##.', '..######..', '...####...', '....##....', '..........', '##########', '##########'];
+  static const lampada = ['...####...', '..######..', '.########.', '.########.', '.########.', '..######..', '...####...', '..........', '...####...', '...####...', '....##....'];
+  static const estrela = ['.....#.....', '.....#.....', '....###....', '###########', '.#########.', '..#######..', '...#####...', '..###.###..', '..#.....#..'];
+  static const bandeira = ['##......', '########', '########', '#######.', '########', '##......', '##......', '##......', '##......'];
+  static const chat = ['.#########.', '###########', '##.##.##.##', '###########', '###########', '.#########.', '..###......', '..##.......', '..#........'];
+}
+
+/// Desenhos de várias cores (letras de [kKitPalette]).
+class PixelDesenhos {
+  static const caixaVazia = ['..rrrrrrrr..', '.rqqqqqqqqr.', 'rqqqqqqqqqqr', 'rqqqqqqqqqqr', 'rqqqqqqqqqqr', 'rqqqqqqqqqqr', 'rqqqqqqqqqqr', 'rqqqqqqqqqqr', 'rqqqqqqqqqqr', 'rqqqqqqqqqqr', '.rqqqqqqqqr.', '..rrrrrrrr..'];
+  static const caixaFeita = ['..vvvvvvvv..', '.vvvvvvvvvv.', 'vvvvvvvvvvvv', 'vvvvvvvvvvvv', 'vvvvvvvvvnvv', 'vvvvvvvvnnvv', 'vvnnvvvnnvvv', 'vvnnnvnnvvvv', 'vvvnnnnvvvvv', 'vvvvnnvvvvvv', '.vvvvvvvvvv.', '..vvvvvvvv..'];
+  static const tulipa = ['....v...v...', '....vv.vv...', '.....vvv....', '......v.....', '..vv..v.....', '...vvvvv.vv.', '......vvv...', '......v.....', '.cccccccccc.', '.cccccccccc.', '..mmmmmmmm..', '..cccccccc..', '..cccccccc..', '...cccccc...'];
+  static const calendario = ['..n.......n..', '.wnw.....wnw.', 'bbnbbbbbbbnbb', 'bbbbbbbbbbbbb', 'wwwwwwwwwwwww', 'wrwrwwrwrwrww', 'wwwwwwwwwwwww', 'wrwrwwcwrwrww', 'wwwwwccwwwwww', 'wrwrwwrwrwwww', 'wwwwwwwwwwwww', 'lllllllllllll'];
+  static const casa = ['........c....mm..', '......ccccc..mm..', '....ccccccccccc..', '..ccccccccccccc..', 'ccccccccccccccccc', '..ttttttttttttt..', '..tyyyyttttmmmt..', '..tyyyyttttmmmt..', '..tyyyyttttmmmt..', '..tttttttttmymt..', '..tttttttttmmmt..', '..tttttttttmmmt..'];
+  static const balao = ['..ppppppppppp..', '.ppppppppppppp.', 'ppppppppppppppp', 'pppnnppnnppnnpp', 'pppnnppnnppnnpp', 'ppppppppppppppp', 'ppppppppppppppp', '.ppppppppppppp.', '..ppppppppppp..', '....ppp........', '....pp.........', '....p..........'];
+  static const monitor = ['.aaaaaaaaaaaaa.', 'aaaaaaaaaaaaaaa', 'aannnnnnnnnnnaa', 'aanvnnnnnnnnnaa', 'aannvnnnnnnnnaa', 'aanvnnvvvnnnnaa', 'aannnnnnnnnnnaa', 'aaaaaaaaaaaaaaa', '.aaaaaaaaaaaaa.', '.....rrrrr.....', '..lllllllllll..', '.llllllllllllll'];
+  static const bau = ['..mmmmmmmmmmm..', '.mtttttttttttm.', 'mtttttttttttttm', 'mtttttyyytttttm', 'mmmmmmynymmmmmm', 'mtttttynytttttm', 'mtttttyyytttttm', 'mtttttttttttttm', 'mtttttttttttttm', 'mtttttttttttttm', 'mmmmmmmmmmmmmmm'];
+  static const cavalete = ['.......m.......', '.mmmmmmmmmmmmm.', '.mbbbbbbbbbbbm.', '.mbbbbbbbyybbm.', '.mbbbbbbbyybbm.', '.mbbbvbbbbbbbm.', '.mbbvvvbbbvbbm.', '.mbvvvvvbvvvbm.', '.mvvvvvvvvvvvm.', '.mmmmmmmmmmmmm.', '....m..m..m....', '...m...m...m...', '..m....m....m..'];
+  static const correio = ['............cc', '..yyyyyyy...cc', '.yyyyyyyyy..c.', 'yyyyyyyyyyy.c.', 'yywwwwwyyyycc.', 'yywnnnwyyyy...', 'yywwwwwyyyy...', 'yyyyyyyyyyy...', 'mmmmmmmmmmm...', '....mmm.......', '....mmm.......', '....mmm.......', '....mmm.......'];
+}
+
+// ------------------------------------------------------------------
+// Desenho de pixel
+// ------------------------------------------------------------------
+
+/// Desenha linhas de letras com [kKitPalette] (ou a paleta dada).
+class PixelDesenho extends StatelessWidget {
+  const PixelDesenho(this.linhas, {super.key, required this.cell, this.paleta = kKitPalette});
+
+  final List<String> linhas;
+  final double cell;
+  final Map<String, Color> paleta;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = linhas.fold<int>(0, (m, l) => math.max(m, l.length));
+    final grade = PixelGrid(w, linhas.length)..stamp(linhas, 0, 0);
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: w * cell,
+        height: linhas.length * cell,
+        child: CustomPaint(painter: PixelGridPainter(grid: grade, palette: paleta, version: 0)),
+      ),
+    );
+  }
+}
+
+/// Ícone de uma cor. Qualquer caractere diferente de '.' é pintado.
+class PixelIcone extends StatelessWidget {
+  const PixelIcone(this.linhas, {super.key, required this.cor, this.cell = 2});
+
+  final List<String> linhas;
+  final Color cor;
+  final double cell;
+
+  @override
+  Widget build(BuildContext context) => PixelDesenho(
+        [for (final l in linhas) l.replaceAll(RegExp(r'[^.]'), 'z')],
+        cell: cell,
+        paleta: {'z': cor},
+      );
+}
+
+// ------------------------------------------------------------------
+// Textos
+// ------------------------------------------------------------------
+
+class PixelTexto {
+  static TextStyle titulo([double tamanho = 26, Color cor = PixelCores.creme]) => TextStyle(
+        fontFamily: 'Jersey15',
+        fontSize: tamanho,
+        height: 32 / 26,
+        color: cor,
+      );
+
+  static TextStyle corpo({double tamanho = 16.5, int peso = 600, Color cor = PixelCores.creme, double? altura}) =>
+      TelinhaText.corpo(size: tamanho, weight: FontWeight.values[(peso ~/ 100).clamp(1, 9) - 1], color: cor)
+          .copyWith(height: altura);
+}
+
+/// Largura a partir da qual a tela usa o layout de computador.
+bool pixelLargo(BuildContext context) => MediaQuery.of(context).size.width >= kMobileBreakpoint;
+
+// ------------------------------------------------------------------
+// Topo das telas: olhos, nome, sorriso e o desenho do lugar
+// ------------------------------------------------------------------
+
+class PixelCabecalho extends StatefulWidget {
+  const PixelCabecalho({super.key, required this.titulo, this.sub, this.desenho, this.direita});
+
+  final String titulo;
+  final String? sub;
+
+  /// Linhas de letras de [kKitPalette], desenhadas à direita.
+  final List<String>? desenho;
+
+  /// Algo a mais à direita, antes do desenho (por exemplo, um botão).
+  final Widget? direita;
+
+  @override
+  State<PixelCabecalho> createState() => _PixelCabecalhoState();
+}
+
+class _PixelCabecalhoState extends State<PixelCabecalho> {
+  Timer? _timer;
+  int _f = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final parado = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (parado) {
+      _timer?.cancel();
+      _timer = null;
+    } else {
+      _timer ??= Timer.periodic(const Duration(milliseconds: 160), (_) {
+        if (mounted) setState(() => _f++);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final largo = pixelLargo(context);
+    final altura = largo ? 116.0 : 98.0;
+    final olhoW = largo ? 150.0 : 105.0;
+    final tituloX = largo ? 214.0 : 128.0;
+    final cell = largo ? 5.0 : 3.0;
+    return LayoutBuilder(builder: (context, c) {
+      final larg = (c.maxWidth / 4).round().clamp(60, 480);
+      return Container(
+        height: altura,
+        color: PixelCores.fundoItem,
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 40,
+              child: ExcludeSemantics(
+                child: CustomPaint(
+                  painter: PixelGridPainter(grid: sorriso(larg), palette: kKitPalette, version: larg, fit: PixelFit.cover),
+                ),
+              ),
+            ),
+            Positioned(
+              left: largo ? 38 : 18,
+              top: largo ? 12 : 14,
+              width: olhoW,
+              height: olhoW / 2,
+              child: ExcludeSemantics(
+                child: CustomPaint(painter: PixelGridPainter(grid: olhos(_f), palette: kKitPalette, version: _f)),
+              ),
+            ),
+            Positioned(
+              left: tituloX,
+              top: largo ? 12 : 13,
+              right: largo ? 140 : 70,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      widget.titulo,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PixelTexto.titulo(largo ? 46 : 34).copyWith(height: largo ? 44 / 46 : 32 / 34),
+                    ),
+                  ),
+                  if ((widget.sub ?? '').isNotEmpty)
+                    Padding(
+                      padding: EdgeInsets.only(top: largo ? 2 : 1),
+                      child: Text(
+                        widget.sub!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: PixelTexto.corpo(tamanho: largo ? 16 : 13.5, cor: PixelCores.lilas, altura: largo ? null : 17 / 13.5),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Positioned(
+              right: largo ? 54 : 20,
+              bottom: largo ? 20 : 23,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (widget.direita != null) ...[widget.direita!, const SizedBox(width: 12)],
+                  if (widget.desenho != null) PixelDesenho(widget.desenho!, cell: cell),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  /// Chão do jardim que é o sorriso (sem voz, fica parado).
+  static PixelGrid sorriso(int larg) {
+    final g = PixelGrid(larg, 10);
+    final meio = (larg - 1) / 2;
+    int y(int x) {
+      final u = (x - meio) / meio;
+      final v = math.max(0.0, 1 - u * u);
+      return (3 + 4 * v).round();
+    }
+
+    for (var x = 0; x < larg; x++) {
+      final a = y(x);
+      final b = math.max(a + 2, math.max(y(math.max(0, x - 1)), y(math.min(larg - 1, x + 1))));
+      for (var k = a; k < 10; k++) {
+        g.set(x, k, k < b ? 'w' : 's');
+      }
+    }
+    return g;
+  }
+
+  /// Os dois olhos, olhando de um lado para o outro e piscando.
+  static PixelGrid olhos(int f) {
+    final t = PixelGrid(30, 15);
+    final pisca = f % 31 < 1 && f > 3;
+    const passos = [0, 0, 1, 1, 0, -1, -1, 0];
+    final dx = passos[(f >> 4) % 8];
+    const dy = 1;
+    for (final cx in const [6, 22]) {
+      const cy = 7, rx = 5, ry = 6;
+      for (var j = -ry; j <= ry; j++) {
+        for (var i = -rx; i <= rx; i++) {
+          final d = math.pow(i.abs() / (rx + .4), 2.5) + math.pow(j.abs() / (ry + .4), 2.5);
+          final pinta = pisca ? j.abs() < 1 : d <= 1;
+          if (pinta) t.set(cx + i, cy + j, 'w');
+        }
+      }
+      if (pisca) continue;
+      for (var j = -3; j <= 3; j++) {
+        for (var i = -2; i <= 2; i++) {
+          if (i.abs() < 2 || j.abs() < 3) t.set(cx + i + dx, cy + j + dy, 'n');
+        }
+      }
+      t.set(cx + dx + 1, cy + dy - 2, 'w');
+      t.set(cx + dx, cy + dy - 2, 'w');
+    }
+    return t;
+  }
+}
+
+// ------------------------------------------------------------------
+// Botões e fichas
+// ------------------------------------------------------------------
+
+enum PixelBotaoTipo { normal, principal, perigo, claro }
+
+class PixelBotao extends StatelessWidget {
+  const PixelBotao({
+    super.key,
+    required this.rotulo,
+    required this.aoTocar,
+    this.icone,
+    this.tipo = PixelBotaoTipo.normal,
+    this.altura = 44,
+  });
+
+  final String rotulo;
+  final VoidCallback? aoTocar;
+  final List<String>? icone;
+  final PixelBotaoTipo tipo;
+  final double altura;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fundo, tinta) = switch (tipo) {
+      PixelBotaoTipo.principal => (PixelCores.verde, PixelCores.tinta),
+      PixelBotaoTipo.perigo => (PixelCores.fundoItem, PixelCores.perigo),
+      PixelBotaoTipo.claro => (PixelCores.creme, PixelCores.tinta),
+      PixelBotaoTipo.normal => (PixelCores.fundoItem, PixelCores.creme),
+    };
+    return Opacity(
+      opacity: aoTocar == null ? .55 : 1,
+      child: Material(
+        color: fundo,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: aoTocar,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: altura),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: LayoutBuilder(builder: (context, c) {
+                final texto = Text(
+                  rotulo,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: PixelTexto.corpo(tamanho: 15, peso: 700, cor: tinta),
+                );
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (icone != null) ...[PixelIcone(icone!, cor: tinta, cell: 2), const SizedBox(width: 9)],
+                    // Com largura livre (dentro de uma Row) o texto não pode ser Flexible.
+                    if (c.hasBoundedWidth) Flexible(child: texto) else texto,
+                  ],
+                );
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ficha de filtro (Hoje, Todas, Urgentes, uma pasta...).
+class PixelFicha extends StatelessWidget {
+  const PixelFicha({super.key, required this.rotulo, required this.ligada, required this.aoTocar, this.contagem});
+
+  final String rotulo;
+  final bool ligada;
+  final VoidCallback aoTocar;
+  final int? contagem;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: ligada,
+      button: true,
+      child: Material(
+        color: ligada ? PixelCores.creme : PixelCores.fundoItem,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: aoTocar,
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            alignment: Alignment.center,
+            child: Text(
+              rotulo,
+              style: PixelTexto.corpo(tamanho: 15, peso: 700, cor: ligada ? PixelCores.tinta : PixelCores.creme),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Linha da lista lateral do computador (Listas, Pastas, Dias...).
+class PixelItemLista extends StatelessWidget {
+  const PixelItemLista({super.key, required this.rotulo, required this.ligado, required this.aoTocar, this.direita});
+
+  final String rotulo;
+  final bool ligado;
+  final VoidCallback aoTocar;
+  final String? direita;
+
+  @override
+  Widget build(BuildContext context) {
+    final tinta = ligado ? PixelCores.tinta : PixelCores.creme;
+    return Semantics(
+      selected: ligado,
+      button: true,
+      child: Material(
+        color: ligado ? PixelCores.creme : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: aoTocar,
+          child: Container(
+            height: 46,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(rotulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: PixelTexto.corpo(tamanho: 16, peso: 700, cor: tinta)),
+                ),
+                if (direita != null) Text(direita!, style: PixelTexto.corpo(tamanho: 15, cor: tinta)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Mensagem simples de vazio, carregando ou erro.
+class PixelAviso extends StatelessWidget {
+  const PixelAviso(this.texto, {super.key, this.acao, this.rotuloAcao});
+
+  final String texto;
+  final VoidCallback? acao;
+  final String? rotuloAcao;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(texto, style: PixelTexto.corpo(tamanho: 16, cor: PixelCores.lilas)),
+          if (acao != null) ...[
+            const SizedBox(height: 10),
+            PixelBotao(rotulo: rotuloAcao ?? 'Tentar de novo', aoTocar: acao),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Mensagem rápida no rodapé, no tom do Pixel.
+void pixelAvisoRapido(BuildContext context, String texto) {
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    SnackBar(
+      backgroundColor: PixelCores.fundoItem,
+      content: Text(texto, style: PixelTexto.corpo(tamanho: 15)),
+    ),
+  );
+}
