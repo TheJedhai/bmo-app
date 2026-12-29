@@ -68,13 +68,7 @@ class AgentMessageBubble extends StatelessWidget {
                       ),
                       child: SelectableText(
                         message.plainText,
-                        // Mesma letra das falas do BMO (tamanho 17, peso
-                        // normal), só na cor escura do balão verde (29/12).
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: const Color(0xFF14112F),
-                              fontSize: 17,
-                              height: 24 / 17,
-                            ),
+                        style: estiloFalaDoUsuario(Theme.of(context)),
                       ),
                     )
                   // A fala do BMO volta para o balão com rabinho, como no
@@ -159,6 +153,12 @@ class AgentMessageBubble extends StatelessWidget {
     );
   }
 }
+
+/// Letra das suas falas no Chat: a MESMA das falas do BMO (o parágrafo do
+/// markdown dele, em [buildAgentMarkdownStyle]), só na cor escura que lê bem no
+/// balão verde. Antes eram diferentes (pedido de 29/12/2026).
+TextStyle? estiloFalaDoUsuario(ThemeData theme) =>
+    buildAgentMarkdownStyle(theme).p?.copyWith(color: const Color(0xFF14112F));
 
 /// Mensagem do servidor (`role: "system"`): linhas de evento, sem bolha.
 class _SystemMessage extends StatelessWidget {
