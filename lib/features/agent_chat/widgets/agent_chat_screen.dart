@@ -25,6 +25,16 @@ const _kSidebarWidth = 260.0;
 
 /// Nome do projeto no cabeçalho; "Chat" enquanto a lista de projetos não
 /// chegou (ou se ela falhar).
+/// Switch "Modelo local" do projeto ligado: a conversa roda no Mac.
+bool _projectLocal(WidgetRef ref, int? projectId) {
+  if (projectId == null) return false;
+  final projects = ref.watch(projectsProvider).valueOrNull;
+  for (final project in projects ?? const []) {
+    if (project.id == projectId) return project.localModel;
+  }
+  return false;
+}
+
 String _projectTitle(WidgetRef ref, int projectId) {
   final projects = ref.watch(projectsProvider).valueOrNull;
   for (final project in projects ?? const []) {
@@ -201,6 +211,17 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
             ? '$pedidos ${pedidos == 1 ? 'pedido para você' : 'pedidos para você'}'
             : 'conversa em dia';
     final titulo = projectId == null ? 'Chat' : _projectTitle(ref, projectId);
+    final local = _projectLocal(ref, projectId);
+    final marcaLocal = Container(
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        border: Border.all(color: PixelCores.verde, width: 2),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text('Local', style: PixelTexto.corpo(tamanho: 14.5, peso: 700, cor: PixelCores.verde)),
+    );
 
     final memorias = PixelBotao(
       rotulo: 'Memórias',
@@ -247,6 +268,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                         ),
                       ),
                     ),
+                    if (local) ...[const SizedBox(width: 8), marcaLocal],
                     const SizedBox(width: 8),
                     memorias,
                   ],
@@ -273,7 +295,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                     Expanded(child: AgentSessionList(projectId: projectId)),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                      child: Align(alignment: Alignment.centerLeft, child: memorias),
+                      child: Row(children: [memorias, if (local) ...[const SizedBox(width: 8), marcaLocal]]),
                     ),
                   ],
                 ),

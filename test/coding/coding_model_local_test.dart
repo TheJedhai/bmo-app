@@ -6,6 +6,7 @@
 import 'dart:convert';
 
 import 'package:bmo_app/features/coding/data/coding_client.dart';
+import 'package:bmo_app/features/coding/data/models/coding_project.dart';
 import 'package:bmo_app/features/coding/data/models/coding_task.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -60,5 +61,23 @@ void main() {
     expect(pedido.url.path, '/api/v1/coding/tasks/9/model');
     expect(jsonDecode(pedido.body), {'model': 'local-agora'});
     expect(t.model, 'local-agora');
+  });
+
+  test('o projeto lê o switch do modelo local', () {
+    final p = CodingProject.fromJson({
+      'id': 4,
+      'name': 'bmo-server',
+      'local_model': true,
+      'local_when': 'noite',
+      'local_reviewer': 'local',
+    });
+    expect(p.localModel, isTrue);
+    expect(p.localWhen, 'noite');
+    expect(p.localReviewer, 'local');
+    final antigo = CodingProject.fromJson({'id': 5, 'name': 'x'});
+    expect(antigo.localModel, isFalse);
+    expect(antigo.localWhen, 'agora');
+    expect(antigo.localReviewer, 'flash');
+    expect(antigo.copyWith(localModel: true).localModel, isTrue);
   });
 }

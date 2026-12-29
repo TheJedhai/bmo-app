@@ -23,6 +23,7 @@ class PixelCodingScreen extends ConsumerStatefulWidget {
 class _PixelCodingScreenState extends ConsumerState<PixelCodingScreen> {
   int? _projeto;
   int? _aberta;
+  bool _salvandoLocal = false;
   final Set<int> _ocupadas = {};
 
   @override
@@ -82,7 +83,7 @@ class _PixelCodingScreenState extends ConsumerState<PixelCodingScreen> {
       aoTocar: projeto == null ? null : () => context.go('/coding/${projeto.id}/chat'),
     );
     final regras = PixelBotao(
-      rotulo: 'Regras',
+      rotulo: 'Configurações',
       icone: PixelIcones.filtro,
       aoTocar: projeto == null ? null : () => context.go('/coding/${projeto.id}/settings'),
     );
@@ -131,6 +132,7 @@ class _PixelCodingScreenState extends ConsumerState<PixelCodingScreen> {
                       children: [
                         Wrap(spacing: 10, runSpacing: 10, children: [pedir, regras, excluir]),
                         const SizedBox(height: 14),
+                        if (projeto != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: _cartaoLocal(projeto)),
                         for (final w in lista) Padding(padding: const EdgeInsets.only(bottom: 10), child: w),
                       ],
                     ),
@@ -163,6 +165,7 @@ class _PixelCodingScreenState extends ConsumerState<PixelCodingScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
             children: [
+              if (projeto != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: _cartaoLocal(projeto)),
               for (final w in lista) Padding(padding: const EdgeInsets.only(bottom: 10), child: w),
               if (projeto != null) Align(alignment: Alignment.centerLeft, child: excluir),
             ],
@@ -174,6 +177,82 @@ class _PixelCodingScreenState extends ConsumerState<PixelCodingScreen> {
         ),
       ],
     );
+  }
+
+  /// Switch "Modelo local" do projeto: conversa e tarefas no Mac, e quando
+  /// as tarefas rodam. Quem confere os passos fica em Configurações.
+  Widget _cartaoLocal(CodingProject p) {
+    final ocupado = _salvandoLocal;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      decoration: BoxDecoration(color: PixelCores.fundoItem, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Modelo local', style: PixelTexto.corpo(tamanho: 17.5, peso: 700)),
+                    const SizedBox(height: 3),
+                    Text(
+                      p.localModel
+                          ? 'Conversa e tarefas deste projeto rodam no Mac, sem DeepSeek antes.'
+                          : 'Desligado: conversa e tarefas usam o DeepSeek.',
+                      style: PixelTexto.corpo(tamanho: 14, peso: 500, cor: PixelCores.lilas),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                value: p.localModel,
+                activeTrackColor: PixelCores.verde,
+                onChanged: ocupado ? null : (v) => _mudarLocal(p, {'local_model': v}),
+              ),
+            ],
+          ),
+          if (p.localModel) ...[
+            const SizedBox(height: 8),
+            Container(height: 1, color: PixelCores.destaque),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(child: Text('Tarefas rodam', style: PixelTexto.corpo(tamanho: 15.5))),
+                PixelFicha(
+                  rotulo: 'Agora',
+                  ligada: p.localWhen != 'noite',
+                  aoTocar: () {
+                    if (!ocupado && p.localWhen == 'noite') _mudarLocal(p, {'local_when': 'agora'});
+                  },
+                ),
+                const SizedBox(width: 8),
+                PixelFicha(
+                  rotulo: 'À noite',
+                  ligada: p.localWhen == 'noite',
+                  aoTocar: () {
+                    if (!ocupado && p.localWhen != 'noite') _mudarLocal(p, {'local_when': 'noite'});
+                  },
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _mudarLocal(CodingProject p, Map<String, dynamic> dados) async {
+    setState(() => _salvandoLocal = true);
+    try {
+      await ref.read(projectsProvider.notifier).updateProject(p.id, dados);
+    } catch (e) {
+      if (mounted) pixelAvisoRapido(context, 'Não consegui mudar o modelo local: $e');
+    } finally {
+      if (mounted) setState(() => _salvandoLocal = false);
+    }
   }
 
   Future<void> _novoProjeto() async {
