@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../coding/data/coding_client.dart';
 import '../../coding/data/coding_providers.dart';
 import '../../coding/data/coding_task_providers.dart';
 import '../../coding/data/models/coding_project.dart';
@@ -86,6 +87,13 @@ class _PixelCodingScreenState extends ConsumerState<PixelCodingScreen> {
       aoTocar: projeto == null ? null : () => context.go('/coding/${projeto.id}/settings'),
     );
     final novo = PixelBotao(rotulo: 'Novo projeto', icone: PixelIcones.mais, aoTocar: _novoProjeto);
+    // Excluir o projeto escolhido (estava no menu da tela antiga e faltava
+    // aqui; pedido de 29/12/2026). Só apaga do BMO, nada no disco.
+    final excluir = PixelBotao(
+      rotulo: 'Excluir projeto',
+      tipo: PixelBotaoTipo.perigo,
+      aoTocar: projeto == null ? null : () => _excluir(projeto),
+    );
 
     final cabecalho = PixelCabecalho(titulo: 'Coding', sub: sub, desenho: PixelDesenhos.monitor);
 
@@ -121,7 +129,7 @@ class _PixelCodingScreenState extends ConsumerState<PixelCodingScreen> {
                     child: ListView(
                       padding: const EdgeInsets.only(bottom: 30),
                       children: [
-                        Wrap(spacing: 10, runSpacing: 10, children: [pedir, regras]),
+                        Wrap(spacing: 10, runSpacing: 10, children: [pedir, regras, excluir]),
                         const SizedBox(height: 14),
                         for (final w in lista) Padding(padding: const EdgeInsets.only(bottom: 10), child: w),
                       ],
@@ -154,7 +162,10 @@ class _PixelCodingScreenState extends ConsumerState<PixelCodingScreen> {
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-            children: [for (final w in lista) Padding(padding: const EdgeInsets.only(bottom: 10), child: w)],
+            children: [
+              for (final w in lista) Padding(padding: const EdgeInsets.only(bottom: 10), child: w),
+              if (projeto != null) Align(alignment: Alignment.centerLeft, child: excluir),
+            ],
           ),
         ),
         Padding(
@@ -173,6 +184,45 @@ class _PixelCodingScreenState extends ConsumerState<PixelCodingScreen> {
       if (mounted) setState(() => _projeto = p.id);
     } catch (e) {
       if (mounted) pixelAvisoRapido(context, 'Não consegui criar o projeto.');
+    }
+  }
+
+  Future<void> _excluir(CodingProject p) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: PixelCores.fundoItem,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text('Excluir "${p.name}"?', style: PixelTexto.titulo()),
+        content: Text(
+          'O projeto e o histórico de tarefas dele saem do BMO. A pasta no computador fica como está. Não dá para desfazer.',
+          style: PixelTexto.corpo(tamanho: 15, cor: PixelCores.lilas),
+        ),
+        actions: [
+          PixelBotao(rotulo: 'Cancelar', aoTocar: () => Navigator.of(ctx).pop(false)),
+          PixelBotao(rotulo: 'Excluir', tipo: PixelBotaoTipo.perigo, aoTocar: () => Navigator.of(ctx).pop(true)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await ref.read(projectsProvider.notifier).deleteProject(p.id);
+      if (mounted) {
+        setState(() {
+          if (_projeto == p.id) _projeto = null;
+          _aberta = null;
+        });
+      }
+    } on CodingApiException catch (e) {
+      if (!mounted) return;
+      pixelAvisoRapido(
+        context,
+        e.statusCode == 409
+            ? 'Tem uma tarefa rodando nesse projeto. Pare ela antes de excluir.'
+            : 'Não consegui excluir o projeto.',
+      );
+    } catch (_) {
+      if (mounted) pixelAvisoRapido(context, 'Não consegui excluir o projeto.');
     }
   }
 

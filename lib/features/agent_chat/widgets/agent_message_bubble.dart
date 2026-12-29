@@ -68,11 +68,12 @@ class AgentMessageBubble extends StatelessWidget {
                       ),
                       child: SelectableText(
                         message.plainText,
+                        // Mesma letra das falas do BMO (tamanho 17, peso
+                        // normal), só na cor escura do balão verde (29/12).
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: const Color(0xFF14112F),
-                              fontSize: 16.5,
-                              height: 22 / 16.5,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 17,
+                              height: 24 / 17,
                             ),
                       ),
                     )
