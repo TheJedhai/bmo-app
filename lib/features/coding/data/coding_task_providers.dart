@@ -123,6 +123,8 @@ class CodingTaskLive extends _$CodingTaskLive {
       'last_event': task.lastEvent,
       'error_message': task.errorMessage,
       'can_join': task.canJoin,
+      'model': task.model,
+      'waiting_local': task.waitingLocal,
     };
   }
 }

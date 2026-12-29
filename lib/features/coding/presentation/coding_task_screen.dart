@@ -219,11 +219,18 @@ class _Summary extends StatelessWidget {
             _Field(label: 'branch base', value: task.baseBranch ?? '—'),
             _Field(
               label: 'modelo',
-              value: [task.model, task.effort]
+              value: [codingModelLabel(task.model), task.effort]
                   .where((part) => part != null && part.isNotEmpty)
                   .join(' · ')
                   .ifEmpty('—'),
             ),
+            if (task.waitingLocal != null)
+              _Field(
+                label: 'esperando',
+                value: task.waitingLocal == 'noite'
+                    ? 'a noite (modelo local)'
+                    : 'o modelo local ficar livre',
+              ),
             _Field(
               label: 'quando',
               value: formatRunTimestamp(task.startedAt ?? task.createdAt),

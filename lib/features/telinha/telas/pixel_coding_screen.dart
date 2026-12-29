@@ -252,6 +252,9 @@ class _PixelCodingScreenState extends ConsumerState<PixelCodingScreen> {
           ),
         );
         if (ok != true) return;
+      case _Acao.modelo:
+        await _trocarModelo(t);
+        return;
       case _Acao.cancelar:
       case _Acao.retomar:
         break;
@@ -274,14 +277,75 @@ class _PixelCodingScreenState extends ConsumerState<PixelCodingScreen> {
       if (mounted) setState(() => _ocupadas.remove(t.taskId));
     }
   }
+
+  Future<void> _trocarModelo(CodingTask t) async {
+    final escolhido = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: PixelCores.fundoItem,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text('Qual modelo?', style: PixelTexto.titulo()),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final m in kCodingModels)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Material(
+                  color: m == t.model ? PixelCores.destaque : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => Navigator.of(ctx).pop(m),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(codingModelLabel(m), style: PixelTexto.corpo(tamanho: 16.5, peso: 700)),
+                          const SizedBox(height: 2),
+                          Text(codingModelHint(m), style: PixelTexto.corpo(tamanho: 14, cor: PixelCores.lilas)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            Text(
+              'Vale a partir da próxima tentativa do passo.',
+              style: PixelTexto.corpo(tamanho: 13.5, cor: PixelCores.lilas),
+            ),
+          ],
+        ),
+        actions: [
+          PixelBotao(rotulo: 'Voltar', aoTocar: () => Navigator.of(ctx).pop()),
+        ],
+      ),
+    );
+    if (escolhido == null || escolhido == t.model || !mounted) return;
+    setState(() => _ocupadas.add(t.taskId));
+    try {
+      final novo = await ref.read(codingClientProvider).setTaskModel(t.taskId, escolhido);
+      ref.read(codingTaskLiveProvider(t.taskId).notifier).applyStatus(novo);
+      ref.invalidate(codingTaskProvider(t.taskId));
+      ref.invalidate(codingTasksProvider(t.projectId));
+    } catch (e) {
+      if (mounted) pixelAvisoRapido(context, 'Não consegui trocar o modelo: $e');
+    } finally {
+      if (mounted) setState(() => _ocupadas.remove(t.taskId));
+    }
+  }
 }
 
-enum _Acao { juntar, cancelar, retomar, conversa, detalhes }
+enum _Acao { juntar, cancelar, retomar, conversa, detalhes, modelo }
 
 /// Estado em palavras e cor, como no quadro.
 (String, Color) _estado(CodingTask t) => switch (t.status) {
       CodingTaskStatus.draft => ('Rascunho', PixelCores.lilas),
       CodingTaskStatus.awaitingApproval => ('Esperando você aprovar', PixelCores.amarelo),
+      CodingTaskStatus.running when t.waitingLocal == 'noite' => ('Esperando a noite (modelo local)', PixelCores.amareloTexto),
+      CodingTaskStatus.running when t.waitingLocal != null => ('Esperando o modelo local', PixelCores.amareloTexto),
       CodingTaskStatus.running => (
           t.stepsTotal > 0 ? 'Trabalhando, passo ${t.currentStep.clamp(1, t.stepsTotal)} de ${t.stepsTotal}' : 'Trabalhando',
           PixelCores.azul
@@ -338,6 +402,8 @@ class _Tarefa extends StatelessWidget {
       if (t.status == CodingTaskStatus.running) ('Parar', _Acao.cancelar, false),
       if (t.canCancel && t.status != CodingTaskStatus.running) ('Cancelar', _Acao.cancelar, false),
       if (t.status == CodingTaskStatus.readyToJoin || t.status == CodingTaskStatus.blocked) ('Cancelar', _Acao.cancelar, false),
+      if (t.status == CodingTaskStatus.running || t.status == CodingTaskStatus.blocked || t.status == CodingTaskStatus.awaitingApproval)
+        ('Modelo', _Acao.modelo, false),
       ('Detalhes', _Acao.detalhes, false),
     ];
     // Sem repetir "Cancelar".
@@ -400,6 +466,11 @@ class _Tarefa extends StatelessWidget {
                             Padding(padding: const EdgeInsets.only(left: 8), child: Text(_notaPasso(p), style: PixelTexto.corpo(tamanho: 14, cor: PixelCores.lilas))),
                         ],
                       ),
+                    ),
+                  if ((t.model ?? '').isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4, bottom: 4),
+                      child: Text('Modelo: ${codingModelLabel(t.model)}', style: PixelTexto.corpo(tamanho: 14.5, cor: PixelCores.lilas)),
                     ),
                   const SizedBox(height: 6),
                   Wrap(

@@ -122,6 +122,10 @@ class CodingTask {
   final String? baseBranch;
   final String? model;
   final String? effort;
+
+  /// Esperando o modelo local: `noite` (janela da noite) ou `motor` (o
+  /// modelo local está ocupado). Nulo quando não está esperando.
+  final String? waitingLocal;
   final DateTime? joinedAt;
   final DateTime? approvedAt;
   final DateTime? startedAt;
@@ -152,6 +156,7 @@ class CodingTask {
     this.baseBranch,
     this.model,
     this.effort,
+    this.waitingLocal,
     this.joinedAt,
     this.approvedAt,
     this.startedAt,
@@ -187,6 +192,7 @@ class CodingTask {
     baseBranch: json['base_branch']?.toString(),
     model: json['model']?.toString(),
     effort: json['effort']?.toString(),
+    waitingLocal: json['waiting_local']?.toString(),
     joinedAt: DateTime.tryParse(json['joined_at']?.toString() ?? ''),
     approvedAt: DateTime.tryParse(json['approved_at']?.toString() ?? ''),
     startedAt: DateTime.tryParse(json['started_at']?.toString() ?? ''),
@@ -205,6 +211,28 @@ class CodingTask {
 
   static double? _double(dynamic value) => _asDouble(value);
 }
+
+/// Modelos que a tarefa aceita, na ordem do seletor.
+const List<String> kCodingModels = ['flash', 'pro', 'local', 'local-agora'];
+
+/// Nome do modelo em palavras.
+String codingModelLabel(String? model) => switch (model ?? '') {
+  'flash' => 'DeepSeek flash',
+  'pro' => 'DeepSeek pro',
+  'local' => 'Modelo local, à noite',
+  'local-agora' => 'Modelo local, agora',
+  '' => '—',
+  final other => other,
+};
+
+/// O que a escolha faz, em uma linha.
+String codingModelHint(String model) => switch (model) {
+  'flash' => 'Rápido e barato. O padrão.',
+  'pro' => 'Mais forte, custa mais.',
+  'local' => 'De graça. Roda de madrugada, depois dos trabalhos da noite.',
+  'local-agora' => 'De graça. Roda já, mas ocupa a memória do Mac.',
+  _ => '',
+};
 
 int _asInt(dynamic value) {
   if (value is num) return value.toInt();

@@ -200,6 +200,20 @@ class CodingClient {
   /// `POST /coding/tasks/{id}/merge` — 409 se não pronta ou checkout sujo.
   Future<CodingTask> mergeTask(int taskId) => _taskAction(taskId, 'merge');
 
+  /// `POST /coding/tasks/{id}/model` — flash, pro, local ou local-agora.
+  /// Vale a partir da próxima tentativa do passo.
+  Future<CodingTask> setTaskModel(int taskId, String model) async {
+    final response = await _client.post(
+      Uri.parse('$_baseUrl/api/v1/coding/tasks/$taskId/model'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'model': model}),
+    );
+    _ensureOk(response);
+    return CodingTask.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
   Future<CodingTask> _taskAction(int taskId, String action) async {
     final response = await _client.post(
       Uri.parse('$_baseUrl/api/v1/coding/tasks/$taskId/$action'),
