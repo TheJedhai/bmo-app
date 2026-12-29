@@ -4,14 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/bmo_theme.dart';
 import '../../../core/widgets/bmo_frame.dart';
-import '../../telinha/widgets/pixel_kit.dart';
 import '../data/agent_message.dart';
 import 'agent_part_widgets.dart';
 import 'chat_avatar.dart';
 import 'speech_bubble.dart';
 
-/// Versão Pixel (quadro "Chat"): sem avatares; a fala do BMO é texto solto
-/// e a sua fica num balão verde #59B29B com canto de baixo reto.
+/// Versão Pixel: a fala do BMO fica num balão com a foto de perfil dele, e a
+/// sua num balão verde #59B29B com canto de baixo reto.
 const bool _pixel = bool.fromEnvironment('HOME_PIXEL', defaultValue: true);
 
 class AgentMessageBubble extends StatelessWidget {
@@ -39,11 +38,12 @@ class AgentMessageBubble extends StatelessWidget {
     final isUser = message.role == AgentRole.user;
 
     if (_pixel) {
-      // Rostinho do BMO nas falas dele e a inicial (J) nas suas, como no
-      // chat antigo.
-      final rosto = isUser
-          ? ChatAvatar(role: AgentRole.user, size: isMobile ? 30.0 : 36.0)
-          : PixelRostoBmo(size: isMobile ? 30.0 : 36.0);
+      // A foto de perfil do BMO (a que o Jedhai escolheu) nas falas dele e a
+      // inicial (J) nas suas, como no chat antigo (pedido de 29/12/2026).
+      final rosto = ChatAvatar(
+        role: isUser ? AgentRole.user : AgentRole.assistant,
+        size: isMobile ? 30.0 : 36.0,
+      );
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: LayoutBuilder(
@@ -76,19 +76,26 @@ class AgentMessageBubble extends StatelessWidget {
                             ),
                       ),
                     )
-                  : DefaultTextStyle.merge(
-                      style: const TextStyle(fontSize: 17, height: 24 / 17),
-                      child: _AssistantParts(
-                        message: message,
-                        streaming: streaming,
-                        onApprove: onApprove,
-                        onDeny: onDeny,
+                  // A fala do BMO volta para o balão com rabinho, como no
+                  // chat antigo (pedido de 29/12/2026).
+                  : SpeechBubble(
+                      color: BmoColors.screenBgElevated,
+                      borderColor: BmoColors.textMuted.withValues(alpha: 0.35),
+                      tailOnLeft: true,
+                      child: DefaultTextStyle.merge(
+                        style: const TextStyle(fontSize: 17, height: 24 / 17),
+                        child: _AssistantParts(
+                          message: message,
+                          streaming: streaming,
+                          onApprove: onApprove,
+                          onDeny: onDeny,
+                        ),
                       ),
                     ),
             );
             return Row(
               mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
-              crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: isUser
                   ? [Flexible(child: caixa), const SizedBox(width: 10), rosto]
                   : [rosto, const SizedBox(width: 10), Flexible(child: caixa)],
