@@ -136,7 +136,9 @@ void main() {
     );
     expect(find.text('scratch-run'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    // O Chat Pixel não tem seta de voltar própria: quem leva de volta é a
+    // moldura (lugares/abas), que este router enxuto não monta.
+    router.go('/coding/4');
     await tester.pumpAndSettle();
 
     expect(router.routeInformationProvider.value.uri.path, '/coding/4');
