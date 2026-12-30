@@ -1,5 +1,6 @@
 // Botão "Memórias" no topo do chat abre o modal, nas duas telas de chat
-// (principal e de projeto). Fakes — sem rede.
+// (principal e de projeto). O chat usa o desenho Pixel por padrão
+// (HOME_PIXEL), onde Memórias é um PixelBotao com texto. Fakes — sem rede.
 //
 // Run:
 //   flutter test test/agent_chat/agent_chat_memories_button_test.dart
@@ -21,6 +22,7 @@ import 'package:bmo_app/features/agent_chat/widgets/agent_chat_screen.dart';
 import 'package:bmo_app/features/memories/data/memories_client.dart';
 import 'package:bmo_app/features/memories/data/memory_model.dart';
 import 'package:bmo_app/features/memories/providers/memories_provider.dart';
+import 'package:bmo_app/features/telinha/widgets/pixel_kit.dart';
 
 class FakeAgentChatClient extends AgentChatClient {
   FakeAgentChatClient() : super(client: http.Client(), baseUrl: 'http://fake');
@@ -91,13 +93,15 @@ Future<void> _pumpChat(WidgetTester tester, {int? projectId}) async {
   await tester.pump();
 }
 
+Finder _botaoMemorias() => find.widgetWithText(PixelBotao, 'Memórias');
+
 void main() {
   testWidgets('chat principal: botão Memórias abre o modal', (tester) async {
     await _pumpChat(tester);
 
-    expect(find.text('Memórias'), findsNothing);
+    expect(find.text('Nova memória...'), findsNothing);
 
-    await tester.tap(find.byTooltip('Memórias'));
+    await tester.tap(_botaoMemorias());
     await tester.pumpAndSettle();
 
     expect(find.text('Nova memória...'), findsOneWidget);
@@ -107,7 +111,7 @@ void main() {
   testWidgets('chat de projeto: botão Memórias abre o modal', (tester) async {
     await _pumpChat(tester, projectId: 1);
 
-    await tester.tap(find.byTooltip('Memórias'));
+    await tester.tap(_botaoMemorias());
     await tester.pumpAndSettle();
 
     expect(find.text('Nova memória...'), findsOneWidget);
@@ -116,7 +120,7 @@ void main() {
   testWidgets('modal fecha no X', (tester) async {
     await _pumpChat(tester);
 
-    await tester.tap(find.byTooltip('Memórias'));
+    await tester.tap(_botaoMemorias());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Fechar'));
     await tester.pumpAndSettle();

@@ -163,6 +163,7 @@ PixelGrid montarCena({
   MomentoDoCeu ceu = MomentoDoCeu.noite,
   List<BichoNaCena>? bichos,
   DateTime? agora,
+  bool comAstro = true,
 }) {
   final f = quadro;
   final buf = PixelGrid(layout.w, layout.h);
@@ -207,8 +208,11 @@ PixelGrid montarCena({
   // Sol de dia e lua de noite andando num arco pelo céu, conforme a hora:
   // nascem à esquerda (6h / 18h), ficam no alto do meio ao meio-dia e à
   // meia-noite, e se põem à direita. Ficam atrás do chão, dos olhos e da casa.
-  carimbarAstro(buf, agora ?? DateTime.now(),
-      xMin: 14, xMax: layout.w - 14, yTopo: 2, yBaixo: layout.computador ? 36 : 30);
+  // Sem astro ([comAstro] falso) a cena fica igual à do desenho original.
+  if (comAstro) {
+    carimbarAstro(buf, agora ?? DateTime.now(),
+        xMin: 14, xMax: layout.w - 14, yTopo: 2, yBaixo: layout.computador ? 36 : 30);
+  }
 
   // Chão: a linha clara é o sorriso.
   for (var x = 0; x < layout.w; x++) {

@@ -221,16 +221,14 @@ Future<_UploadServer> _pumpUnlocked(
   await tester.pumpAndSettle();
 
   await tester.enterText(find.byType(TextField), _password);
-  await tester.tap(find.text('Destravar'));
+  await tester.tap(find.text('Destravar o cofre'));
   await tester.pumpAndSettle();
-  expect(find.text('Selecionar'), findsOneWidget, reason: 'cofre destravado');
+  expect(find.text('Escolher'), findsOneWidget, reason: 'cofre destravado');
   return server;
 }
 
-/// Abre o menu "Adicionar ao cofre" e seleciona "Arquivo".
+/// Toca no botão "Arquivo" embaixo do cofre (desenho Pixel, o padrão).
 Future<void> _tapArquivo(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.add));
-  await tester.pumpAndSettle();
   await tester.tap(find.text('Arquivo'));
   await tester.pumpAndSettle();
 }
