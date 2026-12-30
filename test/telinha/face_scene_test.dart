@@ -5,9 +5,12 @@ import 'package:bmo_app/features/telinha/pixel/face_scene.dart';
 import 'package:bmo_app/features/telinha/pixel/pixel_grid.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Compara a cena em Dart com a cena do desenho original (JavaScript do
-/// quadro "App na telinha"). O JSON foi gerado rodando o próprio código do
-/// desenho, com os mesmos quadros e estados.
+/// Trava a cena desenhada: compara com o JSON dos mesmos quadros e estados.
+/// O JSON nasceu do desenho original (quadro "App na telinha") e foi
+/// refeito em 30/12/2026 com o rosto novo (olhos retângulo, boquinha) e a
+/// linha clara do chão, aprovados em 28/12. O sol e a lua ficam de fora
+/// (`comAstro: false`) porque dependem da hora; o teste próprio deles fixa
+/// a hora.
 void main() {
   final golden = jsonDecode(
     File('test/telinha/face_scene_golden.json').readAsStringSync(),
@@ -34,6 +37,7 @@ void main() {
         layout: LayoutCena.iphone,
         quadro: 5,
         feitas: const [true, false, true, false],
+        comAstro: false,
       ),
     );
   });
@@ -46,6 +50,7 @@ void main() {
         quadro: 9,
         feitas: const [true, true, true, false],
         abrindo: const FlorAbrindo(1, 4),
+        comAstro: false,
       ),
     );
   });
@@ -57,8 +62,27 @@ void main() {
         layout: LayoutCena.computadorLargo,
         quadro: 5,
         feitas: const [true, false, true, false],
+        comAstro: false,
       ),
     );
+  });
+
+  test('sol e lua entram por cima do desenho, conforme a hora', () {
+    PixelGrid cena({DateTime? agora, bool comAstro = true}) => montarCena(
+          layout: LayoutCena.iphone,
+          quadro: 5,
+          feitas: const [true, false, true, false],
+          agora: agora,
+          comAstro: comAstro,
+        );
+    final semAstro = linhas(cena(comAstro: false));
+    final meioDia = linhas(cena(agora: DateTime(2026, 12, 30, 12)));
+    final meiaNoite = linhas(cena(agora: DateTime(2026, 12, 30, 0)));
+    expect(meioDia, isNot(semAstro));
+    expect(meiaNoite, isNot(semAstro));
+    expect(meioDia, isNot(meiaNoite));
+    // A mesma hora dá sempre a mesma cena.
+    expect(linhas(cena(agora: DateTime(2026, 12, 30, 12))), meioDia);
   });
 
   test('jardim com menos de 4 missões não quebra', () {

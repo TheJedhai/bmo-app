@@ -327,26 +327,6 @@ class _PixelCabecalhoState extends ConsumerState<PixelCabecalho> {
     });
   }
 
-  /// Chão do jardim que é o sorriso (sem voz, fica parado).
-  static PixelGrid sorriso(int larg) {
-    final g = PixelGrid(larg, 10);
-    final meio = (larg - 1) / 2;
-    int y(int x) {
-      final u = (x - meio) / meio;
-      final v = math.max(0.0, 1 - u * u);
-      return (3 + 4 * v).round();
-    }
-
-    for (var x = 0; x < larg; x++) {
-      final a = y(x);
-      final b = math.max(a + 2, math.max(y(math.max(0, x - 1)), y(math.min(larg - 1, x + 1))));
-      for (var k = a; k < 10; k++) {
-        g.set(x, k, k < b ? 'w' : 's');
-      }
-    }
-    return g;
-  }
-
   /// Os olhos e a boquinha do BMO: olhos retângulo que olham de um lado
   /// para o outro, piscam em arquinho, e a boca sorrindo embaixo. De noite o
   /// rosto fica clarinho, para não sumir no céu escuro.

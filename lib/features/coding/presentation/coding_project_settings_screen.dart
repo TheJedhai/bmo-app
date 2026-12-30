@@ -193,27 +193,29 @@ class _CodingProjectSettingsScreenState
         ),
         _Section(
           title: 'QUEM CONFERE OS PASSOS NO MODELO LOCAL',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (valor, rotulo, ajuda) in const [
-                ('flash', 'DeepSeek flash', 'Custa centavos e pega os erros do modelo local. Se o local falhar 2x num passo, o flash faz o passo.'),
-                ('local', 'O próprio modelo local', 'Zero DeepSeek. Se o modelo local falhar ou não abrir, a tarefa trava.'),
-              ])
-                RadioListTile<String>(
-                  value: valor,
-                  groupValue: _reviewer,
-                  onChanged: (v) => setState(() => _reviewer = v ?? _reviewer),
-                  activeColor: BmoColors.accentGreen,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(rotulo),
-                  subtitle: Text(
-                    ajuda,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: BmoColors.textSecondary),
+          child: RadioGroup<String>(
+            groupValue: _reviewer,
+            onChanged: (v) => setState(() => _reviewer = v ?? _reviewer),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (valor, rotulo, ajuda) in const [
+                  ('flash', 'DeepSeek flash', 'Custa centavos e pega os erros do modelo local. Se o local falhar 2x num passo, o flash faz o passo.'),
+                  ('local', 'O próprio modelo local', 'Zero DeepSeek. Se o modelo local falhar ou não abrir, a tarefa trava.'),
+                ])
+                  RadioListTile<String>(
+                    value: valor,
+                    activeColor: BmoColors.accentGreen,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(rotulo),
+                    subtitle: Text(
+                      ajuda,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: BmoColors.textSecondary),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
         _Section(

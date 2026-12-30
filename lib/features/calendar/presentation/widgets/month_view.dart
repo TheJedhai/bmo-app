@@ -482,6 +482,8 @@ class _MonthViewState extends ConsumerState<MonthView> {
         '${newEnd.minute.toString().padLeft(2, '0')}';
 
     final repo = ref.read(calendarRepositoryProvider);
+    // Lido antes da espera: o contexto não atravessa o then.
+    final container = ProviderScope.containerOf(context, listen: false);
 
     Future<void> doPatch({String? scope, String? occurrenceDate, String? startDate}) {
       return repo.updateEvent(
@@ -514,7 +516,7 @@ class _MonthViewState extends ConsumerState<MonthView> {
           occurrenceDate: scope == 'this' ? originalDate : null,
           startDate: scope == 'this' && dateChanged ? newDate : null,
         ).then((_) {
-          if (mounted) invalidateAllFamilyInstances(ProviderScope.containerOf(ref.context),eventsProvider);
+          if (mounted) invalidateAllFamilyInstances(container, eventsProvider);
         }).catchError((e) {
           if (mounted) {
             _applyFilter();
@@ -532,7 +534,7 @@ class _MonthViewState extends ConsumerState<MonthView> {
 
     // Non-recurring: direct patch.
     doPatch().then((_) {
-      if (mounted) invalidateAllFamilyInstances(ProviderScope.containerOf(ref.context),eventsProvider);
+      if (mounted) invalidateAllFamilyInstances(container, eventsProvider);
     }).catchError((e) {
       if (mounted) {
         _applyFilter();
@@ -556,6 +558,8 @@ class _MonthViewState extends ConsumerState<MonthView> {
     final hasTime = task.dueTime != null;
 
     final missionsRepo = ref.read(missionsRepositoryProvider);
+    // Lido antes da espera: o contexto não atravessa o then.
+    final container = ProviderScope.containerOf(context, listen: false);
 
     Future<void> patch;
     if (isAllDay && hasTime) {
@@ -592,7 +596,7 @@ class _MonthViewState extends ConsumerState<MonthView> {
     }
 
     patch.then((_) {
-      if (mounted) invalidateAllFamilyInstances(ProviderScope.containerOf(ref.context),calendarTasksProvider);
+      if (mounted) invalidateAllFamilyInstances(container, calendarTasksProvider);
     }).catchError((e) {
       if (mounted) {
         _applyFilter();

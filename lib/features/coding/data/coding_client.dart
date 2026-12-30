@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'models/coding_loop_task.dart';
 import 'models/coding_project.dart';
 import 'models/coding_run.dart';
 import 'models/coding_task.dart';
@@ -227,6 +228,65 @@ class CodingClient {
   // ============================================================
   // Helpers
   // ============================================================
+
+
+  // ============================================================
+  // Coding em loop (modelo local + conferência final na DeepSeek)
+  // ============================================================
+
+  Future<List<CodingLoopTask>> listLoopTasks({int? projectId}) async {
+    final q = projectId == null ? '' : '?project_id=$projectId';
+    final response = await _client.get(Uri.parse('$_baseUrl/api/v1/coding-loop/tasks$q'));
+    _ensureOk(response);
+    final list = jsonDecode(response.body) as List<dynamic>;
+    return list.map((e) => CodingLoopTask.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<CodingLoopTask> createLoopTask({
+    required int projectId,
+    required String objective,
+    String quando = 'agora',
+    bool internet = false,
+  }) async {
+    final response = await _client.post(
+      Uri.parse('$_baseUrl/api/v1/coding-loop/tasks'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'project_id': projectId,
+        'objective': objective,
+        'quando': quando,
+        'internet': internet,
+      }),
+    );
+    _ensureOk(response);
+    return CodingLoopTask.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+  }
+
+  Future<CodingLoopTask> getLoopTask(int id) async {
+    final response = await _client.get(Uri.parse('$_baseUrl/api/v1/coding-loop/tasks/$id'));
+    _ensureOk(response);
+    return CodingLoopTask.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+  }
+
+  /// Diff da tarefa contra a base: `{diff, arquivos, stat}`.
+  Future<Map<String, dynamic>> loopTaskDiff(int id) async {
+    final response = await _client.get(Uri.parse('$_baseUrl/api/v1/coding-loop/tasks/$id/diff'));
+    _ensureOk(response);
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
+  Future<CodingLoopTask> cancelLoopTask(int id) => _loopAction(id, 'cancel');
+
+  Future<CodingLoopTask> mergeLoopTask(int id) => _loopAction(id, 'merge');
+
+  /// Tarefa travada volta a andar de onde parou.
+  Future<CodingLoopTask> continueLoopTask(int id) => _loopAction(id, 'continue');
+
+  Future<CodingLoopTask> _loopAction(int id, String acao) async {
+    final response = await _client.post(Uri.parse('$_baseUrl/api/v1/coding-loop/tasks/$id/$acao'));
+    _ensureOk(response);
+    return CodingLoopTask.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+  }
 
   void _ensureOk(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) return;

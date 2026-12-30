@@ -172,7 +172,7 @@ class _PixelCalendarioScreenState extends ConsumerState<PixelCalendarioScreen> {
                   children: [navMes, Wrap(spacing: 12, runSpacing: 12, children: [modos, botaoCalendarios])],
                 ),
                 const SizedBox(height: 14),
-                if (erro != null) erro,
+                ?erro,
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -212,7 +212,7 @@ class _PixelCalendarioScreenState extends ConsumerState<PixelCalendarioScreen> {
               const SizedBox(height: 6),
               Center(child: navMes),
               const SizedBox(height: 6),
-              if (erro != null) erro,
+              ?erro,
               if (lista == null) ...[grade, const SizedBox(height: 10)],
               Row(
                 children: [

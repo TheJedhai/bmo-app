@@ -239,7 +239,7 @@ class _AgentSessionListState extends ConsumerState<AgentSessionList> {
                   }
                   visibleDaily = [
                     ...filteredDaily.take(_kCollapsedDays),
-                    if (selectedDaily != null) selectedDaily,
+                    ?selectedDaily,
                   ];
                 }
 

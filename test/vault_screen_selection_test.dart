@@ -99,7 +99,7 @@ Future<void> _pumpUnlockedVault(
       await _itemJson(dek, s.id, s.fileName, s.mimeType),
   ];
 
-  final handler = (http.Request request) async {
+  Future<http.Response> handler(http.Request request) async {
     if (request.method == 'GET' &&
         request.url.path == '/api/v1/vaults/unlock-material') {
       return http.Response(jsonEncode([unlockJson]), 200);
@@ -118,7 +118,7 @@ Future<void> _pumpUnlockedVault(
       return http.Response('{}', 200);
     }
     return http.Response('not found', 404);
-  };
+  }
 
   final repo = VaultRepository(
     VaultClient(client: MockClient(handler), baseUrl: 'http://test'),
@@ -135,7 +135,7 @@ Future<void> _pumpUnlockedVault(
 
   // Destrava pela UI de verdade.
   await tester.enterText(find.byType(TextField), _password);
-  await tester.tap(find.text('Destravar'));
+  await tester.tap(find.text('Destravar o cofre'));
   await tester.pumpAndSettle();
   expect(find.text('foto1.jpg'), findsOneWidget, reason: 'cofre destravado');
 }
@@ -147,7 +147,10 @@ void main() {
   // VaultCipher (static final lazy).
   registerVaultCipherForWebTests();
 
-  testWidgets('selecionar, marcar 2 e cancelar limpa a seleção', (tester) async {
+  // O Cofre usa o desenho Pixel por padrão (HOME_PIXEL): "Escolher" entra
+  // no modo seleção, o título mostra a contagem e Baixar/Apagar aparecem
+  // embaixo só com algo escolhido.
+  testWidgets('escolher, marcar 2 e sair limpa a seleção', (tester) async {
     final deleted = <String>[];
 
     await _pumpUnlockedVault(
@@ -160,37 +163,34 @@ void main() {
     );
 
     // Entra no modo seleção pelo botão descobrível.
-    await tester.tap(find.text('Selecionar'));
+    await tester.tap(find.text('Escolher'));
     await tester.pump();
-    expect(find.text('0 selecionados'), findsOneWidget);
+    expect(find.text('0 escolhidos'), findsOneWidget);
 
-    // Zero selecionados desabilita as ações.
-    IconButton downloadBtn() => tester.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.download_outlined));
-    IconButton deleteBtn() => tester.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.delete_outline));
-    expect(downloadBtn().onPressed, isNull);
-    expect(deleteBtn().onPressed, isNull);
+    // Sem nada escolhido, as ações em lote não aparecem.
+    expect(find.text('Baixar'), findsNothing);
+    expect(find.text('Apagar'), findsNothing);
 
     // Marca dois itens.
     await tester.tap(find.text('foto1.jpg'));
     await tester.pump();
-    expect(find.text('1 selecionado'), findsOneWidget);
+    expect(find.text('1 escolhido'), findsOneWidget);
     await tester.tap(find.text('nota.txt'));
     await tester.pump();
-    expect(find.text('2 selecionados'), findsOneWidget);
-    expect(downloadBtn().onPressed, isNotNull);
-    expect(deleteBtn().onPressed, isNotNull);
+    expect(find.text('2 escolhidos'), findsOneWidget);
+    expect(find.text('Baixar'), findsOneWidget);
+    expect(find.text('Apagar'), findsOneWidget);
 
-    // Cancelar sai do modo e limpa a seleção.
-    await tester.tap(find.text('Cancelar'));
+    // Pronto sai do modo e limpa a seleção.
+    await tester.tap(find.text('Pronto'));
     await tester.pump();
-    expect(find.text('Selecionar'), findsOneWidget);
-    expect(deleted, isEmpty, reason: 'cancelar não faz nada');
+    expect(find.text('Escolher'), findsOneWidget);
+    expect(find.text('Documentos'), findsOneWidget);
+    expect(deleted, isEmpty, reason: 'sair não apaga nada');
 
-    await tester.tap(find.text('Selecionar'));
+    await tester.tap(find.text('Escolher'));
     await tester.pump();
-    expect(find.text('0 selecionados'), findsOneWidget,
+    expect(find.text('0 escolhidos'), findsOneWidget,
         reason: 'sair limpa a seleção');
   });
 
@@ -207,14 +207,14 @@ void main() {
       deleted,
     );
 
-    await tester.tap(find.text('Selecionar'));
+    await tester.tap(find.text('Escolher'));
     await tester.pump();
     await tester.tap(find.text('foto1.jpg'));
     await tester.tap(find.text('nota.txt'));
     await tester.pump();
 
     // Confirmação destrutiva com contagem.
-    await tester.tap(find.widgetWithIcon(IconButton, Icons.delete_outline));
+    await tester.tap(find.text('Apagar'));
     await tester.pumpAndSettle();
     expect(find.text('Apagar 2 itens?'), findsOneWidget);
     expect(find.textContaining('irreversível'), findsOneWidget);
@@ -225,11 +225,11 @@ void main() {
     expect(deleted.toSet(), {'a', 'b'});
 
     // Sai do modo seleção.
-    expect(find.text('Selecionar'), findsOneWidget);
+    expect(find.text('Escolher'), findsOneWidget);
   });
 
-  testWidgets('selecionar todos alterna, deriva do estado e acompanha o '
-      'toque individual', (tester) async {
+  testWidgets('todos alterna, deriva do estado e acompanha o toque individual',
+      (tester) async {
     final deleted = <String>[];
 
     await _pumpUnlockedVault(
@@ -242,30 +242,30 @@ void main() {
       deleted,
     );
 
-    await tester.tap(find.text('Selecionar'));
+    await tester.tap(find.text('Escolher'));
     await tester.pump();
-    expect(find.text('Selecionar todos'), findsOneWidget);
+    expect(find.text('Todos'), findsOneWidget);
 
     // Marca todos.
-    await tester.tap(find.text('Selecionar todos'));
+    await tester.tap(find.text('Todos'));
     await tester.pump();
-    expect(find.text('3 selecionados'), findsOneWidget);
-    expect(find.text('Desselecionar todos'), findsOneWidget);
+    expect(find.text('3 escolhidos'), findsOneWidget);
+    expect(find.text('Nenhum'), findsOneWidget);
 
     // Desmarcar um item individualmente muda o rótulo sozinho.
     await tester.tap(find.text('nota.txt'));
     await tester.pump();
-    expect(find.text('2 selecionados'), findsOneWidget);
-    expect(find.text('Selecionar todos'), findsOneWidget,
+    expect(find.text('2 escolhidos'), findsOneWidget);
+    expect(find.text('Todos'), findsOneWidget,
         reason: 'rótulo deriva do estado, não de um flag paralelo');
 
-    // Marcar tudo de novo e desselecionar tudo.
-    await tester.tap(find.text('Selecionar todos'));
+    // Marcar tudo de novo e desmarcar tudo.
+    await tester.tap(find.text('Todos'));
     await tester.pump();
-    expect(find.text('3 selecionados'), findsOneWidget);
-    await tester.tap(find.text('Desselecionar todos'));
+    expect(find.text('3 escolhidos'), findsOneWidget);
+    await tester.tap(find.text('Nenhum'));
     await tester.pump();
-    expect(find.text('0 selecionados'), findsOneWidget);
-    expect(find.text('Selecionar todos'), findsOneWidget);
+    expect(find.text('0 escolhidos'), findsOneWidget);
+    expect(find.text('Todos'), findsOneWidget);
   });
 }

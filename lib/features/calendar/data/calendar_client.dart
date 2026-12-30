@@ -227,7 +227,7 @@ class CalendarClient {
 
     final uri = Uri.parse('$_baseUrl/api/v1/events/$id').replace(
       queryParameters: {
-        if (scope != null) 'scope': scope,
+        'scope': ?scope,
       },
     );
 
@@ -245,8 +245,8 @@ class CalendarClient {
   Future<void> deleteEvent(int id, {String? scope, String? occurrenceDate}) async {
     final uri = Uri.parse('$_baseUrl/api/v1/events/$id').replace(
       queryParameters: {
-        if (scope != null) 'scope': scope,
-        if (occurrenceDate != null) 'occurrence_date': occurrenceDate,
+        'scope': ?scope,
+        'occurrence_date': ?occurrenceDate,
       },
     );
     final response = await _client.delete(uri);
