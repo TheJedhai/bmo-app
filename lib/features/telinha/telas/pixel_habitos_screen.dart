@@ -577,6 +577,19 @@ class _FormularioHabitoState extends ConsumerState<_FormularioHabito> {
     return [for (final d in _ordemDias) if (_dias.contains(d)) _nomeDia[d]].join(', ');
   }
 
+  /// Explica o que os horários fazem. Igual à regra do servidor: num hábito
+  /// de várias vezes com menos horários que a meta, os lembretes se espalham
+  /// do primeiro horário até as 21h e só saem se você estiver atrasado.
+  String get _dicaLembretes {
+    if (_lembretes.isEmpty) return 'Sem horário, o BMO não lembra deste hábito.';
+    if (_vezes > 1 && _lembretes.length < _vezes) {
+      return 'O BMO lembra $_vezes vezes, do primeiro horário até as 21h, '
+          'e só quando você estiver atrasado no dia.';
+    }
+    if (_vezes > 1) return 'Só avisa se você estiver atrasado naquele horário.';
+    return 'Só avisa se ainda faltar naquele horário.';
+  }
+
   Future<void> _addLembrete() async {
     final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 9, minute: 0));
     if (t == null) return;
@@ -794,7 +807,7 @@ class _FormularioHabitoState extends ConsumerState<_FormularioHabito> {
                 ],
               ),
               const SizedBox(height: 6),
-              Text('Só avisa se ainda faltar naquele horário.',
+              Text(_dicaLembretes,
                   style: PixelTexto.corpo(tamanho: 13.5, peso: 500, cor: PixelCores.lilas)),
               const SizedBox(height: 22),
               Row(
