@@ -22,7 +22,6 @@ Map<String, dynamic> _tarefa({String status = 'trabalhando'}) => {
       'internet': false,
       'branch': 'bmo/loop-7',
       'rodada': 2,
-      'max_rodadas': 3,
       'itens': [
         {'id': 1, 'titulo': 'rota', 'status': 'feito', 'origem': 'plano', 'rodada': 1, 'tentativas': 1, 'resumo': 'ok'},
         {'id': 2, 'titulo': 'faltou teste', 'status': 'pendente', 'origem': 'deepseek', 'rodada': 2, 'tentativas': 0},
@@ -81,23 +80,21 @@ void main() {
       }),
     );
 
-    final criada = await c.createLoopTask(projectId: 2, objective: 'x', quando: 'noite', maxRodadas: 5);
+    final criada = await c.createLoopTask(projectId: 2, objective: 'x', quando: 'noite');
     expect(criada.id, 7);
     expect(jsonDecode(pedidos.last.body), {
       'project_id': 2,
       'objective': 'x',
       'quando': 'noite',
       'internet': false,
-      'max_rodadas': 5,
     });
 
     final lista = await c.listLoopTasks(projectId: 2);
     expect(lista, hasLength(1));
     expect(pedidos.last.url.queryParameters['project_id'], '2');
 
-    await c.continueLoopTask(7, rodadas: 2);
+    await c.continueLoopTask(7);
     expect(pedidos.last.url.path, '/api/v1/coding-loop/tasks/7/continue');
-    expect(jsonDecode(pedidos.last.body), {'rodadas': 2});
 
     await c.mergeLoopTask(7);
     expect(pedidos.last.url.path, '/api/v1/coding-loop/tasks/7/merge');
@@ -113,11 +110,12 @@ void main() {
     expect(() => c.mergeLoopTask(1), throwsA(isA<CodingApiException>()));
   });
 
-  test('rota /coding/:projectId/loop existe', () {
+  test('a rota separada do loop saiu: o loop mora em /coding', () {
     final paths = [
       for (final route in appRoutes)
         if (route is GoRoute) route.path,
     ];
-    expect(paths, contains('/coding/:projectId/loop'));
+    expect(paths, contains('/coding'));
+    expect(paths, isNot(contains('/coding/:projectId/loop')));
   });
 }

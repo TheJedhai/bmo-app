@@ -247,7 +247,6 @@ class CodingClient {
     required String objective,
     String quando = 'agora',
     bool internet = false,
-    int maxRodadas = 3,
   }) async {
     final response = await _client.post(
       Uri.parse('$_baseUrl/api/v1/coding-loop/tasks'),
@@ -257,7 +256,6 @@ class CodingClient {
         'objective': objective,
         'quando': quando,
         'internet': internet,
-        'max_rodadas': maxRodadas,
       }),
     );
     _ensureOk(response);
@@ -281,15 +279,11 @@ class CodingClient {
 
   Future<CodingLoopTask> mergeLoopTask(int id) => _loopAction(id, 'merge');
 
-  Future<CodingLoopTask> continueLoopTask(int id, {int rodadas = 2}) =>
-      _loopAction(id, 'continue', body: {'rodadas': rodadas});
+  /// Tarefa travada volta a andar de onde parou.
+  Future<CodingLoopTask> continueLoopTask(int id) => _loopAction(id, 'continue');
 
-  Future<CodingLoopTask> _loopAction(int id, String acao, {Map<String, dynamic>? body}) async {
-    final response = await _client.post(
-      Uri.parse('$_baseUrl/api/v1/coding-loop/tasks/$id/$acao'),
-      headers: body == null ? null : {'Content-Type': 'application/json'},
-      body: body == null ? null : jsonEncode(body),
-    );
+  Future<CodingLoopTask> _loopAction(int id, String acao) async {
+    final response = await _client.post(Uri.parse('$_baseUrl/api/v1/coding-loop/tasks/$id/$acao'));
     _ensureOk(response);
     return CodingLoopTask.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
   }

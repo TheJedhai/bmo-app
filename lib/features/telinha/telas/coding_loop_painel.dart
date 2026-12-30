@@ -2,33 +2,34 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../coding/data/coding_providers.dart';
 import '../../coding/data/models/coding_loop_task.dart';
 import '../widgets/pixel_kit.dart';
 
-/// Coding em loop no estilo Pixel: pedir uma tarefa que o modelo local faz
-/// sozinho, item por item, com uma conferência na DeepSeek no fim. Se a
-/// DeepSeek reprovar, o que ela pediu volta para o modelo local, até
-/// aprovar ou acabar as rodadas.
+/// Tarefas do Coding (em loop) de um projeto: o campo para pedir e a lista.
+/// O modelo local faz sozinho, item por item, e a DeepSeek confere no fim.
+/// Se ela reprovar, o que ela pediu volta para o modelo local, até aprovar.
+/// Só para sozinha se a DeepSeek repetir o mesmo pedido duas vezes.
 ///
 /// Sem gerador de código: lê a lista pelo cliente e atualiza a cada 5 s
-/// enquanto alguma tarefa está andando.
-class PixelCodingLoopScreen extends ConsumerStatefulWidget {
-  const PixelCodingLoopScreen({super.key, required this.projectId});
+/// enquanto alguma tarefa está andando. Mora dentro da tela de Coding.
+class CodingLoopPainel extends ConsumerStatefulWidget {
+  const CodingLoopPainel({super.key, required this.projectId, this.aoMudar});
 
   final int projectId;
 
+  /// Avisa a tela de fora quantas tarefas estão andando (para o subtítulo).
+  final void Function(int andando)? aoMudar;
+
   @override
-  ConsumerState<PixelCodingLoopScreen> createState() => _PixelCodingLoopScreenState();
+  ConsumerState<CodingLoopPainel> createState() => _CodingLoopPainelState();
 }
 
-class _PixelCodingLoopScreenState extends ConsumerState<PixelCodingLoopScreen> {
+class _CodingLoopPainelState extends ConsumerState<CodingLoopPainel> {
   final _objetivo = TextEditingController();
   String _quando = 'agora';
   bool _internet = false;
-  int _rodadas = 3;
   bool _enviando = false;
 
   List<CodingLoopTask>? _tarefas;
@@ -58,6 +59,7 @@ class _PixelCodingLoopScreenState extends ConsumerState<PixelCodingLoopScreen> {
         _tarefas = lista;
         _erro = null;
       });
+      widget.aoMudar?.call(lista.where((t) => t.ativa).length);
     } catch (e) {
       if (!mounted) return;
       setState(() => _erro = e);
@@ -86,7 +88,6 @@ class _PixelCodingLoopScreenState extends ConsumerState<PixelCodingLoopScreen> {
             objective: texto,
             quando: _quando,
             internet: _internet,
-            maxRodadas: _rodadas,
           );
       _objetivo.clear();
       if (mounted) setState(() => _aberta = t.id);
@@ -169,56 +170,30 @@ class _PixelCodingLoopScreenState extends ConsumerState<PixelCodingLoopScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final largo = pixelLargo(context);
     final tarefas = _tarefas ?? const <CodingLoopTask>[];
-    final andando = tarefas.where((t) => t.ativa).length;
-    final sub = _tarefas == null
-        ? 'abrindo...'
-        : andando > 0
-            ? '$andando ${andando == 1 ? 'tarefa andando' : 'tarefas andando'}'
-            : 'modelo local, DeepSeek confere no fim';
-
-    final corpo = <Widget>[
-      _formulario(),
-      const SizedBox(height: 18),
-      if (_erro != null && _tarefas == null)
-        PixelAviso('Não consegui abrir as tarefas.', acao: _carregar)
-      else if (_tarefas == null)
-        const PixelAviso('Carregando as tarefas...')
-      else if (tarefas.isEmpty)
-        const PixelAviso('Nenhuma tarefa em loop neste projeto ainda.')
-      else
-        for (final t in tarefas)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _Tarefa(
-              tarefa: t,
-              aberta: _aberta == t.id,
-              ocupada: _ocupadas.contains(t.id),
-              aoTocar: () => setState(() => _aberta = _aberta == t.id ? null : t.id),
-              aoAgir: (a) => _agir(t, a),
-            ),
-          ),
-    ];
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PixelCabecalho(
-          titulo: 'Em loop',
-          sub: sub,
-          desenho: PixelDesenhos.monitor,
-          direita: PixelBotao(rotulo: 'Voltar', icone: PixelIcones.setaEsq, tipo: PixelBotaoTipo.solto, aoTocar: () => context.go('/coding')),
-        ),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: _carregar,
-            child: ListView(
-              padding: largo ? const EdgeInsets.fromLTRB(40, 14, 40, 30) : const EdgeInsets.fromLTRB(16, 6, 16, 16),
-              children: corpo,
+        _formulario(),
+        const SizedBox(height: 14),
+        if (_erro != null && _tarefas == null)
+          PixelAviso('Não consegui abrir as tarefas.', acao: _carregar)
+        else if (_tarefas == null)
+          const PixelAviso('Carregando as tarefas...')
+        else if (tarefas.isEmpty)
+          const PixelAviso('Nenhuma tarefa neste projeto ainda.')
+        else
+          for (final t in tarefas)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _Tarefa(
+                tarefa: t,
+                aberta: _aberta == t.id,
+                ocupada: _ocupadas.contains(t.id),
+                aoTocar: () => setState(() => _aberta = _aberta == t.id ? null : t.id),
+                aoAgir: (a) => _agir(t, a),
+              ),
             ),
-          ),
-        ),
       ],
     );
   }
@@ -230,7 +205,7 @@ class _PixelCodingLoopScreenState extends ConsumerState<PixelCodingLoopScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Nova tarefa', style: PixelTexto.corpo(tamanho: 17.5, peso: 700)),
+          Text('Pedir uma tarefa', style: PixelTexto.corpo(tamanho: 17.5, peso: 700)),
           const SizedBox(height: 8),
           TextField(
             controller: _objetivo,
@@ -258,17 +233,7 @@ class _PixelCodingLoopScreenState extends ConsumerState<PixelCodingLoopScreen> {
               PixelFicha(rotulo: 'À noite', ligada: _quando == 'noite', aoTocar: () => setState(() => _quando = 'noite')),
             ],
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text('Rodadas da DeepSeek', style: PixelTexto.corpo(tamanho: 15)),
-              for (final n in const [1, 2, 3, 5])
-                PixelFicha(rotulo: '$n', ligada: _rodadas == n, aoTocar: () => setState(() => _rodadas = n)),
-            ],
-          ),
+          const SizedBox(height: 4),
           Row(
             children: [
               Expanded(child: Text('Internet nos comandos', style: PixelTexto.corpo(tamanho: 15))),
@@ -321,7 +286,7 @@ class _Tarefa extends StatelessWidget {
     final linhaEstado = [
       codingLoopStatusLabel(t.status),
       if (total > 0) '${t.itensFeitos}/$total itens',
-      'rodada ${t.rodada} de ${t.maxRodadas}',
+      if (t.rodada > 1) 'rodada ${t.rodada}',
       if (t.custoUsd > 0) 'US\$ ${t.custoUsd.toStringAsFixed(4)}',
     ].join(' · ');
 
@@ -414,7 +379,7 @@ class _Tarefa extends StatelessWidget {
         runSpacing: 8,
         children: [
           if (t.podeJuntar) PixelBotao(rotulo: 'Juntar', icone: PixelIcones.tique, tipo: PixelBotaoTipo.principal, aoTocar: ocupada ? null : () => aoAgir('juntar')),
-          if (t.podeContinuar) PixelBotao(rotulo: 'Mais 2 rodadas', tipo: PixelBotaoTipo.amarelo, aoTocar: ocupada ? null : () => aoAgir('continuar')),
+          if (t.podeContinuar) PixelBotao(rotulo: 'Tentar de novo', tipo: PixelBotaoTipo.amarelo, aoTocar: ocupada ? null : () => aoAgir('continuar')),
           PixelBotao(rotulo: 'Ver mudanças', aoTocar: ocupada ? null : () => aoAgir('diff')),
           if (t.podeCancelar || t.podeContinuar || t.podeJuntar)
             PixelBotao(rotulo: 'Cancelar', tipo: PixelBotaoTipo.perigo, aoTocar: ocupada ? null : () => aoAgir('cancelar')),

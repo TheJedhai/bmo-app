@@ -76,7 +76,6 @@ class CodingLoopTask {
   final bool internet;
   final String? branch;
   final int rodada;
-  final int maxRodadas;
   final List<CodingLoopItem> itens;
   final int itensFeitos;
   final int itensTravados;
@@ -95,7 +94,6 @@ class CodingLoopTask {
     required this.quando,
     required this.internet,
     required this.rodada,
-    required this.maxRodadas,
     required this.itens,
     required this.itensFeitos,
     required this.itensTravados,
@@ -119,7 +117,6 @@ class CodingLoopTask {
       internet: j['internet'] == true,
       branch: j['branch'] as String?,
       rodada: (j['rodada'] as num?)?.toInt() ?? 1,
-      maxRodadas: (j['max_rodadas'] as num?)?.toInt() ?? 3,
       itens: [
         for (final i in (j['itens'] as List<dynamic>? ?? const []))
           if (i is Map<String, dynamic>) CodingLoopItem.fromJson(i),
