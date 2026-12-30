@@ -17,6 +17,7 @@ import '../../features/coding/presentation/coding_screen.dart';
 import '../../features/telinha/telinha_home_screen.dart';
 import '../../features/telinha/telas/pixel_calendario_screen.dart';
 import '../../features/telinha/telas/pixel_casa_screen.dart';
+import '../../features/telinha/telas/pixel_coding_loop_screen.dart';
 import '../../features/telinha/telas/pixel_coding_screen.dart';
 import '../../features/telinha/telas/pixel_galeria_screen.dart';
 import '../../features/telinha/telas/pixel_habitos_screen.dart';
@@ -209,6 +210,7 @@ String? redirectLegacyFinances(BuildContext context, GoRouterState state) {
 /// /coding/:projectId/chat  AgentChatScreen do projeto
 /// /coding/:projectId     CodingProjectScreen
 /// /coding/:projectId/settings  CodingProjectSettingsScreen
+/// /coding/:projectId/loop  PixelCodingLoopScreen (coding em loop)
 /// ```
 final List<RouteBase> appRoutes = [
   GoRoute(
@@ -322,6 +324,20 @@ final List<RouteBase> appRoutes = [
         projectId == null
             ? const CodingScreen()
             : CodingProjectSettingsScreen(projectId: projectId),
+        state,
+      );
+    },
+  ),
+  // Coding em loop: modelo local faz, DeepSeek confere no fim.
+  GoRoute(
+    path: '/coding/:projectId/loop',
+    pageBuilder: (context, state) {
+      final projectId =
+          int.tryParse(state.pathParameters['projectId'] ?? '');
+      return _buildFeaturePage(
+        projectId == null
+            ? const CodingScreen()
+            : PixelCodingLoopScreen(projectId: projectId),
         state,
       );
     },

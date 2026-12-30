@@ -87,6 +87,13 @@ class _PixelCodingScreenState extends ConsumerState<PixelCodingScreen> {
       icone: PixelIcones.filtro,
       aoTocar: projeto == null ? null : () => context.go('/coding/${projeto.id}/settings'),
     );
+    // Coding em loop (modelo local trabalha sozinho, DeepSeek confere no fim).
+    final loop = PixelBotao(
+      rotulo: 'Em loop',
+      icone: PixelIcones.estrela,
+      tipo: PixelBotaoTipo.amarelo,
+      aoTocar: projeto == null ? null : () => context.go('/coding/${projeto.id}/loop'),
+    );
     final novo = PixelBotao(rotulo: 'Novo projeto', icone: PixelIcones.mais, aoTocar: _novoProjeto);
     // Excluir o projeto escolhido (estava no menu da tela antiga e faltava
     // aqui; pedido de 29/12/2026). Só apaga do BMO, nada no disco.
@@ -130,7 +137,7 @@ class _PixelCodingScreenState extends ConsumerState<PixelCodingScreen> {
                     child: ListView(
                       padding: const EdgeInsets.only(bottom: 30),
                       children: [
-                        Wrap(spacing: 10, runSpacing: 10, children: [pedir, regras, excluir]),
+                        Wrap(spacing: 10, runSpacing: 10, children: [pedir, loop, regras, excluir]),
                         const SizedBox(height: 14),
                         if (projeto != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: _cartaoLocal(projeto)),
                         for (final w in lista) Padding(padding: const EdgeInsets.only(bottom: 10), child: w),
@@ -173,7 +180,7 @@ class _PixelCodingScreenState extends ConsumerState<PixelCodingScreen> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          child: Row(children: [Expanded(child: pedir), const SizedBox(width: 10), Expanded(child: regras)]),
+          child: Row(children: [Expanded(child: pedir), const SizedBox(width: 10), Expanded(child: loop), const SizedBox(width: 10), Expanded(child: regras)]),
         ),
       ],
     );
