@@ -99,7 +99,7 @@ Future<void> _pumpUnlockedVault(
       await _itemJson(dek, s.id, s.fileName, s.mimeType),
   ];
 
-  final handler = (http.Request request) async {
+  Future<http.Response> handler(http.Request request) async {
     if (request.method == 'GET' &&
         request.url.path == '/api/v1/vaults/unlock-material') {
       return http.Response(jsonEncode([unlockJson]), 200);
@@ -118,7 +118,7 @@ Future<void> _pumpUnlockedVault(
       return http.Response('{}', 200);
     }
     return http.Response('not found', 404);
-  };
+  }
 
   final repo = VaultRepository(
     VaultClient(client: MockClient(handler), baseUrl: 'http://test'),

@@ -331,7 +331,7 @@ class _Foto extends StatelessWidget {
                 articleImageProxyUrl(url!),
                 fit: BoxFit.cover,
                 filterQuality: FilterQuality.none,
-                errorBuilder: (_, __, ___) => vazio,
+                errorBuilder: (_, _, _) => vazio,
               ),
       ),
     );

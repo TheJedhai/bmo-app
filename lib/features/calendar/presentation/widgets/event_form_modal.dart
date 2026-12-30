@@ -835,6 +835,8 @@ class _EventFormSheetState extends ConsumerState<_EventFormSheet> {
     recurrenceDays.addAll(_recurrenceDays.map(appDayToIso).toList()..sort());
 
     final repo = ref.read(calendarRepositoryProvider);
+    // Lido antes dos awaits: o contexto não atravessa a espera.
+    final container = ProviderScope.containerOf(context, listen: false);
 
     // For recurring event edits, ask scope first.
     String? scope;
@@ -873,7 +875,7 @@ class _EventFormSheetState extends ConsumerState<_EventFormSheet> {
           clearReminder: _reminderMinutes == null,
           scope: scope,
         );
-        invalidateAllFamilyInstances(ProviderScope.containerOf(ref.context),eventsProvider);
+        invalidateAllFamilyInstances(container, eventsProvider);
         if (mounted) Navigator.of(context).pop(updated);
       } else {
         final created = await repo.createEvent(
@@ -893,7 +895,7 @@ class _EventFormSheetState extends ConsumerState<_EventFormSheet> {
               _recurrenceEnd != null ? _formatDateISO(_recurrenceEnd!) : null,
           reminderMinutesBefore: _reminderMinutes,
         );
-        invalidateAllFamilyInstances(ProviderScope.containerOf(ref.context),eventsProvider);
+        invalidateAllFamilyInstances(container, eventsProvider);
         if (mounted) Navigator.of(context).pop(created);
       }
     } on CalendarApiException catch (e) {
@@ -917,6 +919,8 @@ class _EventFormSheetState extends ConsumerState<_EventFormSheet> {
 
   void _delete() async {
     final event = widget.event!;
+    // Lido antes dos awaits: o contexto não atravessa a espera.
+    final container = ProviderScope.containerOf(context, listen: false);
 
     String? scope;
     String? occurrenceDate;
@@ -981,7 +985,7 @@ class _EventFormSheetState extends ConsumerState<_EventFormSheet> {
         scope: scope,
         occurrenceDate: occurrenceDate,
       );
-      invalidateAllFamilyInstances(ProviderScope.containerOf(ref.context),eventsProvider);
+      invalidateAllFamilyInstances(container, eventsProvider);
       if (mounted) Navigator.of(context).pop(null);
     } catch (e) {
       if (mounted) {

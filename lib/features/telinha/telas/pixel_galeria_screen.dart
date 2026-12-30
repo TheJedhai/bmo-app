@@ -51,7 +51,7 @@ class _PixelGaleriaScreenState extends ConsumerState<PixelGaleriaScreen> {
 
     Widget grade(int colunas, double gap, double moldura) => imagensAsync.when(
           loading: () => const PixelAviso('Abrindo a galeria...'),
-          error: (_, __) => PixelAviso('Não consegui abrir a galeria.', acao: () => ref.read(imagesProvider.notifier).refresh()),
+          error: (_, _) => PixelAviso('Não consegui abrir a galeria.', acao: () => ref.read(imagesProvider.notifier).refresh()),
           data: (lista) => lista.isEmpty
               ? const PixelAviso('Nenhum desenho ainda. Peça um ao BMO pela conversa.')
               : _Grade(
@@ -236,7 +236,7 @@ class _Quadro extends ConsumerWidget {
     final bytes = ref.watch(imageBytesProvider(imagem.id));
     return bytes.when(
       loading: () => const ColoredBox(color: PixelCores.fundoItem),
-      error: (_, __) => Container(color: PixelCores.fundoItem, alignment: Alignment.center, child: const PixelDesenho(PixelDesenhos.cavalete, cell: 3)),
+      error: (_, _) => Container(color: PixelCores.fundoItem, alignment: Alignment.center, child: const PixelDesenho(PixelDesenhos.cavalete, cell: 3)),
       data: (b) => Image.memory(b, fit: BoxFit.cover, filterQuality: FilterQuality.none, gaplessPlayback: true),
     );
   }

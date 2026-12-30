@@ -232,7 +232,7 @@ PixelGrid montarCena({
   final olha = voz != VozEstado.quieto
       ? 0
       : atento
-          ? const [-2, -1, 1, 2][math.min(3, math.max(0, abrindo!.canteiro))]
+          ? const [-2, -1, 1, 2][math.min(3, math.max(0, abrindo.canteiro))]
           : const [0, 0, 1, 1, 0, -1, -1, 0][(f >> 4) % 8];
   final desce = voz == VozEstado.ouvindo ? -2 : (atento ? 2 : 0);
   // Rosto simples: olhos retângulo, piscar em arquinho e boquinha. De noite

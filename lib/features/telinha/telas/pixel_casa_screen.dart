@@ -70,7 +70,7 @@ class PixelCasaScreen extends ConsumerWidget {
     );
     final alarmes = alarmesAsync.when<Widget>(
       loading: () => const PixelAviso('Carregando os alarmes...'),
-      error: (_, __) => PixelAviso('Não consegui carregar os alarmes.', acao: () => ref.read(alarmsProvider.notifier).refresh()),
+      error: (_, _) => PixelAviso('Não consegui carregar os alarmes.', acao: () => ref.read(alarmsProvider.notifier).refresh()),
       data: (lista) => lista.isEmpty
           ? const PixelAviso('Nenhum alarme ainda.')
           : Column(

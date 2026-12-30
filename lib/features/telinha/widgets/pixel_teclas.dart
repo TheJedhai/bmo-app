@@ -9,7 +9,7 @@ import '../telinha_colors.dart';
 /// Avisos e ajustes. O sino reaproveita o widget atual (badge e diálogo);
 /// só o desenho do ícone ainda é o antigo.
 class PixelAvisosAjustes extends StatelessWidget {
-  const PixelAvisosAjustes();
+  const PixelAvisosAjustes({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +40,7 @@ class PixelAvisosAjustes extends StatelessWidget {
 /// Tecla do corpo do aparelho (iPhone): afunda 4 px quando apertada.
 class PixelTecla extends StatefulWidget {
   const PixelTecla({
+    super.key,
     required this.rotulo,
     required this.icone,
     required this.aoTocar,
@@ -132,6 +133,7 @@ class _PixelTeclaState extends State<PixelTecla> {
 /// Tecla da coluna do computador: ícone e rótulo dentro.
 class PixelTeclaLarga extends StatelessWidget {
   const PixelTeclaLarga({
+    super.key,
     required this.rotulo,
     required this.icone,
     required this.aoTocar,
