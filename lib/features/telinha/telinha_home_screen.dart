@@ -14,6 +14,7 @@ import '../calendar/data/calendar_providers.dart';
 import '../calendar/data/models/calendar_event.dart';
 import '../habits/data/habito.dart';
 import '../home_devices/data/device.dart';
+import '../missions/data/models/task.dart';
 import '../home_devices/providers/devices_providers.dart';
 import '../routines/providers/routines_providers.dart';
 import '../routines/widgets/presence_button.dart';
@@ -84,22 +85,20 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
     super.dispose();
   }
 
-  Future<void> _tocarMissao(int canteiro, Canteiro c) async {
-    if (c.feita || _concluindo.contains(c.task.id)) return;
-    setState(() => _concluindo.add(c.task.id));
+  /// Conclui a missão; ela some da coluna quando a lista volta do servidor.
+  /// As flores são dos hábitos, então concluir missão não abre flor.
+  Future<void> _tocarMissao(Task t) async {
+    if (_concluindo.contains(t.id)) return;
+    setState(() => _concluindo.add(t.id));
     try {
-      await concluirMissao(ref, c.task.id);
-      if (!mounted) return;
-      setState(() {
-        if (!_semMovimento) _abrindo = FlorAbrindo(canteiro, _quadro);
-      });
+      await concluirMissao(ref, t.id);
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         const SnackBar(content: Text('Não consegui concluir a missão agora.')),
       );
     } finally {
-      if (mounted) setState(() => _concluindo.remove(c.task.id));
+      if (mounted) setState(() => _concluindo.remove(t.id));
     }
   }
 
@@ -122,7 +121,7 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final canteiros = ref.watch(canteirosProvider).valueOrNull ?? const [];
+    final missoes = ref.watch(missoesDaHomeProvider).valueOrNull ?? const [];
     final jardim = ref.watch(jardimProvider).valueOrNull ?? JardimDoDia.vazio;
     final agora = ref.watch(currentMinuteProvider);
     final luzes = ref.watch(devicesProvider).valueOrNull ?? const {};
@@ -142,7 +141,7 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
 
     final sala = _luzDaSala(luzes);
     final dados = _DadosHome(
-      canteiros: canteiros,
+      missoes: missoes,
       jardim: jardim,
       fala: fala,
       hora: hourFormatter.format(agora),
@@ -227,7 +226,7 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
 
 class _DadosHome {
   const _DadosHome({
-    required this.canteiros,
+    required this.missoes,
     required this.jardim,
     required this.fala,
     required this.hora,
@@ -244,8 +243,9 @@ class _DadosHome {
     this.codingNaoLidas = 0,
   });
 
-  /// Missões de hoje (coluna Missões do computador).
-  final List<Canteiro> canteiros;
+  /// Missões da coluna Missões do computador, já na ordem e sem as feitas
+  /// (ver [missoesDaHome]).
+  final List<Task> missoes;
 
   /// Hábitos de hoje: as flores do jardim.
   final JardimDoDia jardim;
@@ -271,7 +271,7 @@ class _DadosHome {
   final int codingNaoLidas;
 }
 
-typedef _AoTocar = Future<void> Function(int canteiro, Canteiro c);
+typedef _AoTocar = Future<void> Function(Task t);
 typedef _AoTocarHabito = Future<void> Function(int canteiro, Habito h);
 
 /// O que o BMO diz embaixo do rosto, a partir dos hábitos de hoje.
@@ -310,12 +310,10 @@ String _quandoEvento(CalendarEvent e) {
   return DateFormat('d/M', 'pt_BR').format(dia);
 }
 
-String _prazo(Canteiro c) {
-  if (c.feita) return 'feita';
-  final due = c.task.dueDate;
-  if (due == null) return '';
-  if (c.task.isOverdue) return 'atrasada';
-  final hora = c.task.dueTime;
+String _prazo(Task t) {
+  if (t.dueDate == null) return '';
+  if (t.isOverdue) return 'atrasada';
+  final hora = t.dueTime;
   if (hora == null) return 'hoje';
   return hora.length >= 5 ? hora.substring(0, 5) : hora;
 }
@@ -806,13 +804,13 @@ class _TelaComputador extends StatelessWidget {
                   titulo: 'Missões',
                   largura: largura,
                   filhos: [
-                    for (var i = 0; i < dados.canteiros.length; i++)
+                    for (final m in dados.missoes)
                       _LinhaMissao(
-                        canteiro: dados.canteiros[i],
-                        ocupada: dados.concluindo.contains(dados.canteiros[i].task.id),
-                        aoTocar: () => aoTocar(i, dados.canteiros[i]),
+                        missao: m,
+                        ocupada: dados.concluindo.contains(m.id),
+                        aoTocar: () => aoTocar(m),
                       ),
-                    if (dados.canteiros.isEmpty)
+                    if (dados.missoes.isEmpty)
                       _BotaoTexto(texto: 'Abrir Missões', aoTocar: () => ir('/missoes')),
                   ],
                 ),
@@ -1072,21 +1070,19 @@ class _Presenca extends StatelessWidget {
 }
 
 class _LinhaMissao extends StatelessWidget {
-  const _LinhaMissao({required this.canteiro, required this.ocupada, required this.aoTocar});
+  const _LinhaMissao({required this.missao, required this.ocupada, required this.aoTocar});
 
-  final Canteiro canteiro;
+  final Task missao;
   final bool ocupada;
   final VoidCallback aoTocar;
 
   @override
   Widget build(BuildContext context) {
-    final feita = canteiro.feita;
     return Semantics(
-      button: !feita,
-      checked: feita,
-      label: canteiro.task.title,
+      button: true,
+      label: missao.title,
       child: InkWell(
-        onTap: feita || ocupada ? null : aoTocar,
+        onTap: ocupada ? null : aoTocar,
         child: SizedBox(
           height: 47,
           child: Row(
@@ -1095,29 +1091,27 @@ class _LinhaMissao extends StatelessWidget {
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(
-                  color: feita ? TelinhaColors.verde : TelinhaColors.roxo,
+                  color: TelinhaColors.roxo,
                   borderRadius: BorderRadius.circular(5),
                 ),
-                child: feita
-                    ? Center(child: PixelIcon(kIcones['marca']!, color: TelinhaColors.contorno, cell: 2.2))
-                    : ocupada
-                        ? const Padding(
-                            padding: EdgeInsets.all(7),
-                            child: CircularProgressIndicator(strokeWidth: 2, color: TelinhaColors.texto),
-                          )
-                        : null,
+                child: ocupada
+                    ? const Padding(
+                        padding: EdgeInsets.all(7),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: TelinhaColors.texto),
+                      )
+                    : null,
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: ExcludeSemantics(
-                  child: Text(canteiro.task.title,
+                  child: Text(missao.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TelinhaText.corpo()),
                 ),
               ),
               const SizedBox(width: 8),
-              Text(_prazo(canteiro),
+              Text(_prazo(missao),
                   style: TelinhaText.corpo(size: 15, color: TelinhaColors.textoSuave)),
             ],
           ),

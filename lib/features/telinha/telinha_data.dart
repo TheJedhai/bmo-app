@@ -43,10 +43,9 @@ final jardimProvider = Provider<AsyncValue<JardimDoDia>>((ref) {
   });
 });
 
-
-/// Filtros das missões que a Home Pixel lê.
+/// Filtro das missões pendentes que a Home Pixel lê.
 ///
-/// O pendente é o mesmo do card de Missões da dashboard, então os dois
+/// É o mesmo do card de Missões da dashboard, então os dois
 /// compartilham a mesma busca e o mesmo cache.
 const TasksFilter kFiltroPendentes = (
   status: 'pending',
@@ -55,72 +54,74 @@ const TasksFilter kFiltroPendentes = (
   includeSubtasks: true,
 );
 
-const TasksFilter kFiltroFeitas = (
-  status: 'done',
-  folderId: null,
-  parentId: 0,
-  includeSubtasks: false,
-);
+/// Quantas missões cabem na coluna Missões da Home.
+const kMissoesNaHome = 4;
 
-/// Um canteiro do jardim: a missão de hoje e se já foi feita.
-class Canteiro {
-  const Canteiro({required this.task, required this.feita});
-  final Task task;
-  final bool feita;
-}
-
-bool _ehHoje(DateTime d) {
-  final agora = DateTime.now();
-  final l = d.toLocal();
-  return l.year == agora.year && l.month == agora.month && l.day == agora.day;
-}
-
-bool _venceAteHoje(Task t) {
-  if (t.dueDate == null) return true;
-  final agora = DateTime.now();
+/// As missões da Home, na ordem do pedido de 30/12/2026: primeiro as
+/// atrasadas (a mais antiga antes), depois as de hoje (com horário antes, na
+/// ordem do horário) e, só se sobrar lugar, as sem data. Feitas não entram, e
+/// as que só vencem depois de hoje (a próxima vez de uma recorrente, por
+/// exemplo) também não.
+List<Task> missoesDaHome(
+  Iterable<Task> pendentes, {
+  required DateTime agora,
+  int limite = kMissoesNaHome,
+}) {
   final hoje = DateTime(agora.year, agora.month, agora.day);
-  final dia = DateTime(t.dueDate!.year, t.dueDate!.month, t.dueDate!.day);
-  return !dia.isAfter(hoje);
-}
+  DateTime diaDe(DateTime d) => DateTime(d.year, d.month, d.day);
 
-/// Até 4 canteiros: as missões de hoje, feitas ou não.
-///
-/// Pendentes vêm do mesmo recorte do card de Missões (pasta padrão + o que
-/// vence hoje ou já venceu), sem as que só vencem depois de hoje (a próxima
-/// ocorrência de uma recorrente, por exemplo). Feitas são as concluídas hoje.
-/// Ordem por id, para cada missão ficar sempre no mesmo canteiro quando muda
-/// de pendente para feita.
-final canteirosProvider = Provider<AsyncValue<List<Canteiro>>>((ref) {
-  final pendentesAsync = ref.watch(dashboardMissionsProvider);
-  final feitasAsync = ref.watch(tasksProvider(kFiltroFeitas));
-
-  if (pendentesAsync is AsyncLoading) return const AsyncLoading();
-  if (pendentesAsync.hasError) {
-    return AsyncError(pendentesAsync.error!, pendentesAsync.stackTrace!);
+  final atrasadas = <Task>[];
+  final deHoje = <Task>[];
+  final semData = <Task>[];
+  for (final t in pendentes) {
+    if (t.status != TaskStatus.pending || t.completedAt != null) continue;
+    final due = t.dueDate;
+    if (due == null) {
+      semData.add(t);
+    } else if (diaDe(due).isBefore(hoje)) {
+      atrasadas.add(t);
+    } else if (diaDe(due) == hoje) {
+      deHoje.add(t);
+    }
   }
 
-  final pendentes = (pendentesAsync.value ?? const <Task>[])
-      .where(_venceAteHoje)
-      .map((t) => Canteiro(task: t, feita: false));
-  // As feitas são um extra: se falharem, o jardim mostra só as pendentes.
-  final feitas = (feitasAsync.valueOrNull ?? const <Task>[])
-      .where((t) => t.completedAt != null && _ehHoje(t.completedAt!))
-      .map((t) => Canteiro(task: t, feita: true));
+  int porId(Task a, Task b) => a.id.compareTo(b.id);
+  atrasadas.sort((a, b) {
+    final c = a.dueDate!.compareTo(b.dueDate!);
+    return c != 0 ? c : porId(a, b);
+  });
+  deHoje.sort((a, b) {
+    final ha = a.dueTime, hb = b.dueTime;
+    if (ha != null && hb != null) {
+      final c = ha.compareTo(hb);
+      if (c != 0) return c;
+    } else if (ha != null) {
+      return -1;
+    } else if (hb != null) {
+      return 1;
+    }
+    return porId(a, b);
+  });
+  semData.sort((a, b) {
+    final c = a.sortOrder.compareTo(b.sortOrder);
+    return c != 0 ? c : porId(a, b);
+  });
 
-  final todos = [...feitas, ...pendentes]
-    ..sort((a, b) => a.task.id.compareTo(b.task.id));
-  return AsyncData(todos.take(4).toList());
+  return [...atrasadas, ...deHoje, ...semData].take(limite).toList();
+}
+
+/// As missões da coluna Missões da Home (ver [missoesDaHome]).
+///
+/// Vêm do mesmo recorte do card de Missões da dashboard: a pasta padrão mais
+/// o que vence hoje ou já venceu.
+final missoesDaHomeProvider = Provider<AsyncValue<List<Task>>>((ref) {
+  return ref
+      .watch(dashboardMissionsProvider)
+      .whenData((pendentes) => missoesDaHome(pendentes, agora: DateTime.now()));
 });
 
-/// Conclui a missão e atualiza as duas listas.
+/// Conclui a missão. A lista de pendentes volta do servidor sem ela, e a
+/// missão some da Home.
 Future<void> concluirMissao(WidgetRef ref, int taskId) async {
   await ref.read(tasksProvider(kFiltroPendentes).notifier).complete(taskId);
-  ref.invalidate(tasksProvider(kFiltroFeitas));
-  // Espera a lista de feitas voltar, para a flor não sumir e reaparecer
-  // em outro canteiro no meio do caminho.
-  try {
-    await ref.read(tasksProvider(kFiltroFeitas).future);
-  } catch (_) {
-    // Sem a lista de feitas o jardim mostra só as pendentes; não é erro.
-  }
 }

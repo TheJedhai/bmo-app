@@ -24,8 +24,9 @@ cada missão de hoje é uma planta que abre quando é concluída. Nada murcha.
 - `telinha_data.dart`: `jardimProvider` = hábitos de hoje (desde 28/12/2026
   as flores respondem aos hábitos, não às missões): os 4 primeiros da lista
   viram flor (broto, meio aberta `M`, aberta) e o sorriso do chão cresce com a
-  parte do dia feita. `canteirosProvider` continua com as missões de hoje,
-  que agora ficam na coluna Missões (computador) e no botão de Missões (iPhone).
+  parte do dia feita. `missoesDaHomeProvider` dá as missões da coluna Missões
+  (computador): atrasadas, depois as de hoje e, se sobrar lugar, as sem data;
+  as feitas somem.
 - `telas/pixel_habitos_screen.dart`: tela `/habitos` (grupos por período,
   semana, sequência, criar/editar) e as peças que a Home usa (`FlorMini`,
   `BolinhasHabito`, `abrirMenuHabito`). Dados em `features/habits/data/`.
