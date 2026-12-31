@@ -105,6 +105,7 @@ class PixelChassis extends ConsumerWidget {
                             PixelTeclaLarga(rotulo: 'Notícias', icone: kIcones['noticias']!, ativa: em('/noticias'), aoTocar: () => ir('/noticias')),
                             PixelTeclaLarga(rotulo: 'Casa', icone: kIcones['casa']!, ativa: em('/casa'), aoTocar: () => ir('/casa')),
                             PixelTeclaLarga(rotulo: 'Galeria', icone: kIcones['galeria']!, ativa: em('/galeria'), aoTocar: () => ir('/galeria')),
+                            PixelTeclaLarga(rotulo: 'Caderno', icone: kIcones['caderno']!, ativa: em('/caderno'), aoTocar: () => ir('/caderno')),
                             if (coding)
                               PixelTeclaLarga(rotulo: 'Coding', icone: kIcones['coding']!, ativa: em('/coding'), aoTocar: () => ir('/coding')),
                             PixelTeclaLarga(rotulo: 'Cofre', icone: kIcones['cofre']!, ativa: em('/cofre'), aoTocar: () => ir('/cofre')),
@@ -149,7 +150,7 @@ class PixelChassis extends ConsumerWidget {
 
 /// Telas que já foram refeitas igual ao quadro e desenham o próprio topo
 /// (olhos, nome e sorriso). As outras ganham o topo simples daqui.
-const kRotasPixel = <String>{'/missoes', '/habitos', '/calendario', '/noticias', '/casa', '/cofre', '/galeria', '/coding', '/chat'};
+const kRotasPixel = <String>{'/missoes', '/habitos', '/caderno', '/calendario', '/noticias', '/casa', '/cofre', '/galeria', '/coding', '/chat'};
 
 bool pixelTemTopoProprio(String location) =>
     kRotasPixel.contains(location) || RegExp(r'^/coding/\d+/chat$').hasMatch(location);
@@ -167,6 +168,7 @@ _TopoInfo _topoDaTela(String location) {
   bool em(String p) => location == p || location.startsWith('$p/');
   if (em('/missoes')) return _TopoInfo('Missões', sprite: kFlores['tulipa']);
   if (em('/habitos')) return _TopoInfo('Hábitos', sprite: kFlores['sol']);
+  if (em('/caderno')) return const _TopoInfo('Caderno', sprite: kCaderno);
   if (em('/calendarios')) return const _TopoInfo('Calendários', icone: _calendario, corIcone: TelinhaColors.azul);
   if (em('/calendario')) return const _TopoInfo('Calendário', icone: _calendario, corIcone: TelinhaColors.azul);
   if (em('/chat')) return _TopoInfo('Chat', icone: kIcones['chat'], corIcone: kScenePalette['p']!);

@@ -17,6 +17,7 @@ import '../../features/coding/presentation/coding_screen.dart';
 import '../../features/telinha/telinha_home_screen.dart';
 import '../../features/telinha/telas/pixel_calendario_screen.dart';
 import '../../features/telinha/telas/pixel_casa_screen.dart';
+import '../../features/telinha/telas/pixel_caderno_screen.dart';
 import '../../features/telinha/telas/pixel_coding_screen.dart';
 import '../../features/telinha/telas/pixel_galeria_screen.dart';
 import '../../features/telinha/telas/pixel_habitos_screen.dart';
@@ -198,6 +199,7 @@ String? redirectLegacyFinances(BuildContext context, GoRouterState state) {
 /// /chat                  AgentChatScreen — só chat principal
 /// /missoes               MissionsScreen
 /// /habitos               PixelHabitosScreen
+/// /caderno               PixelCadernoScreen
 /// /casa                  HomeDevicesScreen
 /// /noticias              RssScreen
 /// /cofre                 VaultScreen
@@ -239,6 +241,10 @@ final List<RouteBase> appRoutes = [
   GoRoute(
     path: '/habitos',
     pageBuilder: (context, state) => _buildFeaturePage(const PixelHabitosScreen(), state),
+  ),
+  GoRoute(
+    path: '/caderno',
+    pageBuilder: (context, state) => _buildFeaturePage(const PixelCadernoScreen(), state),
   ),
   GoRoute(
     path: '/casa',

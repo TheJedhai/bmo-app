@@ -10,6 +10,7 @@ import '../../core/identity/identity_provider.dart';
 import '../../core/identity/identity_state.dart';
 import '../../core/time/current_minute_provider.dart';
 import '../../core/widgets/bmo_frame.dart';
+import '../cadernos/data/caderno_providers.dart';
 import '../calendar/data/calendar_providers.dart';
 import '../calendar/data/models/calendar_event.dart';
 import '../habits/data/habito.dart';
@@ -130,6 +131,7 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
     final features = ref.watch(enabledFeaturesProvider);
     final naoLidas = ref.watch(unreadCountProvider).valueOrNull ?? 0;
     final avisos = ref.watch(unreadBadgesProvider).valueOrNull ?? UnreadCounts.none;
+    final prontas = ref.watch(ideiasProntasProvider);
 
     final idade = _abrindo == null ? 99 : _quadro - _abrindo!.quadro;
     final marcado = _ultimoMarcado != null && _quadro - _quadroMarcado < 14 ? _ultimoMarcado : null;
@@ -156,6 +158,7 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
       cartaNova: naoLidas > 0,
       noticiasNaoLidas: naoLidas,
       codingNaoLidas: avisos.coding,
+      ideiasProntas: prontas,
     );
 
     return Material(
@@ -241,6 +244,7 @@ class _DadosHome {
     required this.cartaNova,
     this.noticiasNaoLidas = 0,
     this.codingNaoLidas = 0,
+    this.ideiasProntas = 0,
   });
 
   /// Missões da coluna Missões do computador, já na ordem e sem as feitas
@@ -269,6 +273,9 @@ class _DadosHome {
   /// Contadores dos lugares do jardim no iPhone (notícias e Coding).
   final int noticiasNaoLidas;
   final int codingNaoLidas;
+
+  /// Ideias do caderno de pesquisa esperando decisão (contador do Caderno).
+  final int ideiasProntas;
 }
 
 typedef _AoTocar = Future<void> Function(Task t);
@@ -448,6 +455,7 @@ class _Iphone extends StatelessWidget {
                       cartaNova: dados.cartaNova,
                       noticias: dados.noticiasNaoLidas,
                       codingAvisos: dados.codingNaoLidas,
+                      ideiasProntas: dados.ideiasProntas,
                       ir: ir,
                     ),
                   ),
@@ -483,12 +491,14 @@ class _Lugares extends StatelessWidget {
     required this.ir,
     this.noticias = 0,
     this.codingAvisos = 0,
+    this.ideiasProntas = 0,
   });
 
   final bool coding;
   final bool cartaNova;
   final int noticias;
   final int codingAvisos;
+  final int ideiasProntas;
   final void Function(String) ir;
 
   @override
@@ -498,6 +508,7 @@ class _Lugares extends StatelessWidget {
       ('Casa', kCasa, () => ir('/casa'), 0),
       ('Notícias', cartaNova ? kCorreio : kCorreioBaixo, () => ir('/noticias'), noticias),
       ('Galeria', kCavalete, () => ir('/galeria'), 0),
+      ('Caderno', kCaderno, () => ir('/caderno'), ideiasProntas),
       if (coding) ('Coding', kComputador, () => ir('/coding'), codingAvisos),
       ('Cofre', kBau, () => ir('/cofre'), 0),
     ];
@@ -658,6 +669,7 @@ class _Computador extends StatelessWidget {
                   PixelTeclaLarga(rotulo: 'Notícias', icone: kIcones['noticias']!, aoTocar: () => ir('/noticias')),
                   PixelTeclaLarga(rotulo: 'Casa', icone: kIcones['casa']!, aoTocar: () => ir('/casa')),
                   PixelTeclaLarga(rotulo: 'Galeria', icone: kIcones['galeria']!, aoTocar: () => ir('/galeria')),
+                  PixelTeclaLarga(rotulo: 'Caderno', icone: kIcones['caderno']!, aoTocar: () => ir('/caderno')),
                   if (dados.coding)
                     PixelTeclaLarga(rotulo: 'Coding', icone: kIcones['coding']!, aoTocar: () => ir('/coding')),
                   PixelTeclaLarga(rotulo: 'Cofre', icone: kIcones['cofre']!, aoTocar: () => ir('/cofre')),

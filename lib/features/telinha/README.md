@@ -30,6 +30,13 @@ cada missão de hoje é uma planta que abre quando é concluída. Nada murcha.
 - `telas/pixel_habitos_screen.dart`: tela `/habitos` (grupos por período,
   semana, sequência, criar/editar) e as peças que a Home usa (`FlorMini`,
   `BolinhasHabito`, `abrirMenuHabito`). Dados em `features/habits/data/`.
+- `telas/pixel_caderno_screen.dart`: tela `/caderno` do caderno de pesquisa
+  (31/12/2026): últimas noites, ideias prontas com o parecer e os botões
+  Aceitar, Investigar mais e Descartar (pede o motivo), em investigação com
+  as bolinhas da ficha, novas e decididas. Tocar na ideia abre a ficha com as
+  fontes. Dados em `features/cadernos/data/` (`GET /cadernos`, `/ideias`,
+  `/noites` e `POST .../decisao`). Entra pelo lugar Caderno do iPhone (com o
+  número de ideias prontas) e pela tecla Caderno do computador.
 - `telinha_home_screen.dart`: telas de iPhone e computador.
 - `telinha_colors.dart`: paleta e letras da Home Pixel.
 - `widgets/pixel_chassis.dart`: corpo, tela e teclas das telas internas
