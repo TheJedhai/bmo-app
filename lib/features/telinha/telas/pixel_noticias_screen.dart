@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../cadernos/data/caderno.dart';
+import '../../cadernos/data/caderno_providers.dart';
 import '../../rss/data/image_proxy.dart';
 import '../../rss/data/models/article.dart';
 import '../../rss/data/models/feed.dart';
@@ -12,15 +14,24 @@ import '../../rss/presentation/selected_view_provider.dart';
 import '../../rss/presentation/widgets/article_detail_modal.dart';
 import '../../rss/presentation/widgets/feed_form_modal.dart';
 import '../widgets/pixel_kit.dart';
+import 'caderno_pecas.dart';
 
 /// Notícias no estilo Pixel (quadro "Notícias"): fichas de filtro, a
 /// notícia de capa, a lista e a leitura na própria tela. "Ler completo"
 /// abre a leitura antiga, com o texto inteiro e o resumo do BMO.
+///
+/// O caderno de pesquisa mora aqui (pedido de 01/01/2027): a caixa de
+/// correio é onde chega o que o BMO achou de noite. Cada caderno é uma ficha
+/// ao lado dos filtros (no computador, um item da lista), com as ideias
+/// prontas na frente do nome.
 class PixelNoticiasScreen extends ConsumerStatefulWidget {
-  const PixelNoticiasScreen({super.key, this.articleId});
+  const PixelNoticiasScreen({super.key, this.articleId, this.cadernoId});
 
   /// Deep link vindo da Home ou de um aviso: abre essa notícia.
   final int? articleId;
+
+  /// Deep link `?caderno=<id>`: abre esse caderno.
+  final int? cadernoId;
 
   @override
   ConsumerState<PixelNoticiasScreen> createState() => _PixelNoticiasScreenState();
@@ -30,9 +41,13 @@ class _PixelNoticiasScreenState extends ConsumerState<PixelNoticiasScreen> {
   Article? _lendo;
   bool _resumindo = false;
 
+  /// Caderno aberto no lugar da lista de notícias (nulo = notícias).
+  int? _caderno;
+
   @override
   void initState() {
     super.initState();
+    _caderno = widget.cadernoId;
     final id = widget.articleId;
     if (id != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -59,19 +74,26 @@ class _PixelNoticiasScreenState extends ConsumerState<PixelNoticiasScreen> {
     final artigosAsync = ref.watch(articlesProvider(filtro));
     final notifier = ref.read(articlesProvider(filtro).notifier);
     final largo = pixelLargo(context);
+    final cadernos = ref.watch(cadernosProvider).valueOrNull ?? const <Caderno>[];
+    final varios = cadernos.length > 1;
+    final caderno = cadernos.where((c) => c.id == _caderno).firstOrNull;
 
     // A notícia aberta acompanha a lista (estrela, lida).
     final lista = artigosAsync.valueOrNull ?? const <Article>[];
     final aberta = _lendo == null ? null : lista.where((a) => a.id == _lendo!.id).firstOrNull ?? _lendo;
 
-    final sub = naoLidas == null ? null : (naoLidas == 0 ? 'Tudo lido' : '$naoLidas ${naoLidas == 1 ? 'nova' : 'novas'} para ler');
+    final sub = caderno != null
+        ? subDoCaderno(caderno.prontas)
+        : naoLidas == null
+            ? null
+            : (naoLidas == 0 ? 'Tudo lido' : '$naoLidas ${naoLidas == 1 ? 'nova' : 'novas'} para ler');
 
     final opcoes = <(String, RssView, int?)>[
       ('Todas', const AllArticles(), null),
       ('Não lidas', const UnreadArticles(), naoLidas),
       ('Favoritas', const StarredArticles(), null),
     ];
-    bool ligada(RssView v) => switch ((v, vista)) {
+    bool ligada(RssView v) => caderno == null && switch ((v, vista)) {
           (AllArticles(), AllArticles()) => true,
           (UnreadArticles(), UnreadArticles()) => true,
           (StarredArticles(), StarredArticles()) => true,
@@ -80,8 +102,16 @@ class _PixelNoticiasScreenState extends ConsumerState<PixelNoticiasScreen> {
         };
     void escolher(RssView v) {
       ref.read(currentRssViewProvider.notifier).setView(v);
-      if (!largo) setState(() => _lendo = null);
+      setState(() {
+        _caderno = null;
+        if (!largo) _lendo = null;
+      });
     }
+
+    void abrirCaderno(Caderno c) => setState(() {
+          _caderno = c.id;
+          _lendo = null;
+        });
 
     String fonteHora(Article a) {
       final fonte = nomes[a.feedId] ?? 'Notícias';
@@ -124,6 +154,11 @@ class _PixelNoticiasScreenState extends ConsumerState<PixelNoticiasScreen> {
 
     final cabecalho = PixelCabecalho(titulo: 'Notícias', sub: sub, desenho: PixelDesenhos.correio);
 
+    Future<void> atualizarCaderno() async {
+      recarregarCaderno(ref);
+      await ref.read(cadernosProvider.future).catchError((_) => const <Caderno>[]);
+    }
+
     if (largo) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -146,6 +181,20 @@ class _PixelNoticiasScreenState extends ConsumerState<PixelNoticiasScreen> {
                             padding: const EdgeInsets.only(bottom: 4),
                             child: PixelItemLista(rotulo: nome, ligado: ligada(v), direita: n == null ? null : '$n', aoTocar: () => escolher(v)),
                           ),
+                        if (cadernos.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('Pesquisa', style: PixelTexto.titulo(28))),
+                          for (final c in cadernos)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: PixelItemLista(
+                                rotulo: varios ? c.nome : 'Caderno',
+                                ligado: c.id == caderno?.id,
+                                direita: c.prontas > 0 ? '${c.prontas}' : null,
+                                aoTocar: () => abrirCaderno(c),
+                              ),
+                            ),
+                        ],
                         const SizedBox(height: 12),
                         Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('Fontes', style: PixelTexto.titulo(28))),
                         for (final f in feeds)
@@ -159,6 +208,26 @@ class _PixelNoticiasScreenState extends ConsumerState<PixelNoticiasScreen> {
                     ),
                   ),
                   const SizedBox(width: 36),
+                  if (caderno != null) ...[
+                    Expanded(
+                      flex: 115,
+                      child: RefreshIndicator(
+                        onRefresh: atualizarCaderno,
+                        child: ListView(
+                          padding: const EdgeInsets.only(bottom: 30),
+                          children: [CadernoIdeias(caderno: caderno)],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 36),
+                    Expanded(
+                      flex: 85,
+                      child: ListView(
+                        padding: const EdgeInsets.only(bottom: 30),
+                        children: const [CadernoNoites(comTitulo: false)],
+                      ),
+                    ),
+                  ] else
                   Expanded(
                     flex: 100,
                     child: ListView(
@@ -170,7 +239,7 @@ class _PixelNoticiasScreenState extends ConsumerState<PixelNoticiasScreen> {
                       ],
                     ),
                   ),
-                  if (aberta != null) ...[
+                  if (aberta != null && caderno == null) ...[
                     const SizedBox(width: 36),
                     Expanded(
                       flex: 115,
@@ -188,7 +257,7 @@ class _PixelNoticiasScreenState extends ConsumerState<PixelNoticiasScreen> {
       );
     }
 
-    if (aberta != null) {
+    if (aberta != null && caderno == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -220,6 +289,12 @@ class _PixelNoticiasScreenState extends ConsumerState<PixelNoticiasScreen> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
             children: [
+              // O caderno vem primeiro, para estar à vista sem rolar as fichas.
+              for (final c in cadernos)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: PixelFicha(rotulo: rotuloDoCaderno(c, varios: varios), ligada: c.id == caderno?.id, aoTocar: () => abrirCaderno(c)),
+                ),
               for (final (nome, v, _) in opcoes)
                 Padding(padding: const EdgeInsets.only(right: 8), child: PixelFicha(rotulo: nome, ligada: ligada(v), aoTocar: () => escolher(v))),
               for (final f in feeds)
@@ -228,14 +303,23 @@ class _PixelNoticiasScreenState extends ConsumerState<PixelNoticiasScreen> {
           ),
         ),
         Expanded(
-          child: RefreshIndicator(
-            onRefresh: () => notifier.refresh(),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-              children: [for (final w in itens) Padding(padding: const EdgeInsets.only(bottom: 10), child: w)],
-            ),
-          ),
+          child: caderno != null
+              ? RefreshIndicator(
+                  onRefresh: atualizarCaderno,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
+                    children: [CadernoIdeias(caderno: caderno), const CadernoNoites()],
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: () => notifier.refresh(),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                    children: [for (final w in itens) Padding(padding: const EdgeInsets.only(bottom: 10), child: w)],
+                  ),
+                ),
         ),
+        if (caderno == null)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           child: Row(

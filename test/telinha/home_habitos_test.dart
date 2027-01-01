@@ -77,7 +77,7 @@ void main() {
     await _monta(tester, const Size(390, 844));
     expect(find.text('Tomar remédio'), findsOneWidget);
     // Os lugares ficam fixos no pé da tela, sem precisar rolar.
-    for (final lugar in ['Hábitos', 'Casa', 'Notícias', 'Galeria', 'Caderno', 'Cofre']) {
+    for (final lugar in ['Hábitos', 'Casa', 'Notícias', 'Galeria', 'Cofre']) {
       // "Casa" também é o chip da luz quando não há luz da sala.
       final f = find.text(lugar).last;
       expect(tester.getBottomLeft(f).dy, lessThan(844), reason: lugar);

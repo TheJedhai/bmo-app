@@ -155,7 +155,8 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
       coding: features.contains('coding'),
       concluindo: _concluindo,
       ceu: corDoCeu(agora),
-      cartaNova: naoLidas > 0,
+      // O caderno mora em Notícias: ideia pronta também levanta a bandeira.
+      cartaNova: naoLidas > 0 || prontas > 0,
       noticiasNaoLidas: naoLidas,
       codingNaoLidas: avisos.coding,
       ideiasProntas: prontas,
@@ -267,14 +268,16 @@ class _DadosHome {
   /// Cor do céu agora (muda com o horário).
   final Color ceu;
 
-  /// Há notícia para ler: a bandeirinha da caixa de correio fica levantada.
+  /// Há notícia para ler ou ideia do caderno pronta: a bandeirinha da caixa
+  /// de correio fica levantada.
   final bool cartaNova;
 
   /// Contadores dos lugares do jardim no iPhone (notícias e Coding).
   final int noticiasNaoLidas;
   final int codingNaoLidas;
 
-  /// Ideias do caderno de pesquisa esperando decisão (contador do Caderno).
+  /// Ideias do caderno de pesquisa esperando decisão (somam no contador de
+  /// Notícias, onde o caderno mora).
   final int ideiasProntas;
 }
 
@@ -506,9 +509,8 @@ class _Lugares extends StatelessWidget {
     final itens = <(String, List<String>, VoidCallback, int)>[
       ('Hábitos', kFlores['sol']!, () => ir('/habitos'), 0),
       ('Casa', kCasa, () => ir('/casa'), 0),
-      ('Notícias', cartaNova ? kCorreio : kCorreioBaixo, () => ir('/noticias'), noticias),
+      ('Notícias', cartaNova ? kCorreio : kCorreioBaixo, () => ir('/noticias'), noticias + ideiasProntas),
       ('Galeria', kCavalete, () => ir('/galeria'), 0),
-      ('Caderno', kCaderno, () => ir('/caderno'), ideiasProntas),
       if (coding) ('Coding', kComputador, () => ir('/coding'), codingAvisos),
       ('Cofre', kBau, () => ir('/cofre'), 0),
     ];
@@ -669,7 +671,6 @@ class _Computador extends StatelessWidget {
                   PixelTeclaLarga(rotulo: 'Notícias', icone: kIcones['noticias']!, aoTocar: () => ir('/noticias')),
                   PixelTeclaLarga(rotulo: 'Casa', icone: kIcones['casa']!, aoTocar: () => ir('/casa')),
                   PixelTeclaLarga(rotulo: 'Galeria', icone: kIcones['galeria']!, aoTocar: () => ir('/galeria')),
-                  PixelTeclaLarga(rotulo: 'Caderno', icone: kIcones['caderno']!, aoTocar: () => ir('/caderno')),
                   if (dados.coding)
                     PixelTeclaLarga(rotulo: 'Coding', icone: kIcones['coding']!, aoTocar: () => ir('/coding')),
                   PixelTeclaLarga(rotulo: 'Cofre', icone: kIcones['cofre']!, aoTocar: () => ir('/cofre')),

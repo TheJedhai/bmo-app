@@ -46,8 +46,6 @@ const kCorreio = ['............oo', '..yyyyyyy...oo', '.yyyyyyyyy..o.', 'yyyyyyy
 const kCavalete = ['.......k.......', '.kkkkkkkkkkkkk.', '.kbbbbbbbbbbbk.', '.kbbbbbbbyybbk.', '.kbbbbbbbyybbk.', '.kbbbgbbbbbbbk.', '.kbbgggbbbgbbk.', '.kbgggggbgggbk.', '.kgggggggggggk.', '.kkkkkkkkkkkkk.', '....k..k..k....', '...k...k...k...', '..k....k....k..'];
 const kComputador = ['.vvvvvvvvvvvvv.', 'vvvvvvvvvvvvvvv', 'vvxxxxxxxxxxxvv', 'vvxgxxxxxxxxxvv', 'vvxxgxxxxxxxxvv', 'vvxgxxgggxxxxvv', 'vvxxxxxxxxxxxvv', 'vvvvvvvvvvvvvvv', '.vvvvvvvvvvvvv.', '.....mmmmm.....', '..ccccccccccc..', '.cccccccccccccc'];
 const kBau = ['..kkkkkkkkkkk..', '.ktttttttttttk.', 'ktttttttttttttk', 'ktttttyyytttttk', 'kkkkkkyxykkkkkk', 'ktttttyxytttttk', 'ktttttyyytttttk', 'ktttttttttttttk', 'ktttttttttttttk', 'ktttttttttttttk', 'kkkkkkkkkkkkkkk'];
-/// Caderno de espiral do caderno de pesquisa (lugar do jardim).
-const kCaderno = ['..c.c.c.c.c.c..', '.oxoxoxoxoxoxo.', '.owwwwwwwwwwwo.', '.owvvvvvvvvwwo.', '.owwwwwwwwwwwo.', '.owvvvvvvvwwwo.', '.owwwwwwwwwwwo.', '.owvvvvvvvvwwo.', '.owwwwwwwwwyyo.', '.owvvvvvwwwyyo.', '.ooooooooooooo.'];
 
 /// Ícones de pixel (`#` = pintado).
 const kIcones = <String, List<String>>{
@@ -66,7 +64,5 @@ const kIcones = <String, List<String>>{
   'coding': ['..#.....#..', '.##..#..##.', '##...#...##', '#...##....#', '##..#....##', '.##.#...##.', '..#.....#..'],
   'cofre': ['.#########.', '###########', '###########', '###.....###', '####.#.####', '####...####', '###########', '###########'],
   'galeria': ['###########', '#.........#', '#.......#.#', '#..#......#', '#.###..#..#', '###########', '###########'],
-  // Caderno de espiral do caderno de pesquisa.
-  'caderno': ['.#.#.#.#.#.', '###########', '#.........#', '#.#######.#', '#.........#', '#.######..#', '#.........#', '#.#####...#', '###########'],
   'marca': ['..........', '.........#', '........##', '.......##.', '#.....##..', '##...##...', '.##.##....', '..###.....', '...#......'],
 };

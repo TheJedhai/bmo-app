@@ -17,7 +17,6 @@ import '../../features/coding/presentation/coding_screen.dart';
 import '../../features/telinha/telinha_home_screen.dart';
 import '../../features/telinha/telas/pixel_calendario_screen.dart';
 import '../../features/telinha/telas/pixel_casa_screen.dart';
-import '../../features/telinha/telas/pixel_caderno_screen.dart';
 import '../../features/telinha/telas/pixel_coding_screen.dart';
 import '../../features/telinha/telas/pixel_galeria_screen.dart';
 import '../../features/telinha/telas/pixel_habitos_screen.dart';
@@ -199,9 +198,8 @@ String? redirectLegacyFinances(BuildContext context, GoRouterState state) {
 /// /chat                  AgentChatScreen — só chat principal
 /// /missoes               MissionsScreen
 /// /habitos               PixelHabitosScreen
-/// /caderno               PixelCadernoScreen
 /// /casa                  HomeDevicesScreen
-/// /noticias              RssScreen
+/// /noticias              RssScreen (Pixel: ?caderno=<id> abre o caderno)
 /// /cofre                 VaultScreen
 /// /calendario            CalendarScreen
 /// /calendarios           CalendarsScreen
@@ -243,10 +241,6 @@ final List<RouteBase> appRoutes = [
     pageBuilder: (context, state) => _buildFeaturePage(const PixelHabitosScreen(), state),
   ),
   GoRoute(
-    path: '/caderno',
-    pageBuilder: (context, state) => _buildFeaturePage(const PixelCadernoScreen(), state),
-  ),
-  GoRoute(
     path: '/casa',
     pageBuilder: (context, state) =>
         _buildFeaturePage(
@@ -259,8 +253,13 @@ final List<RouteBase> appRoutes = [
       // do artigo. Sem id (link puro ou id inválido) = lista normal.
       final articleId =
           int.tryParse(state.uri.queryParameters['article'] ?? '');
+      // /noticias?caderno=<id> abre o caderno de pesquisa, que mora aqui.
+      final cadernoId =
+          int.tryParse(state.uri.queryParameters['caderno'] ?? '');
       return _buildFeaturePage(
-          kHomePixel ? PixelNoticiasScreen(articleId: articleId) : RssScreen(articleId: articleId),
+          kHomePixel
+              ? PixelNoticiasScreen(articleId: articleId, cadernoId: cadernoId)
+              : RssScreen(articleId: articleId),
           state,
       );
     },
