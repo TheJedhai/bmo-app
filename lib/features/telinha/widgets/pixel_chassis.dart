@@ -7,9 +7,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/identity/identity_state.dart';
 import '../../../core/widgets/bmo_frame.dart';
+import '../../cadernos/data/caderno_providers.dart';
 import '../pixel/pixel_grid.dart';
 import '../pixel/sprites.dart';
 import '../telinha_colors.dart';
+import 'pixel_mais.dart';
 import 'pixel_teclas.dart';
 
 /// Corpo do aparelho da versão Pixel para as telas internas.
@@ -104,10 +106,17 @@ class PixelChassis extends ConsumerWidget {
                             PixelTeclaLarga(rotulo: 'Falar', icone: kIcones['mic']!, grande: true, aoTocar: () => ir('/chat')),
                             PixelTeclaLarga(rotulo: 'Notícias', icone: kIcones['noticias']!, ativa: em('/noticias'), aoTocar: () => ir('/noticias')),
                             PixelTeclaLarga(rotulo: 'Casa', icone: kIcones['casa']!, ativa: em('/casa'), aoTocar: () => ir('/casa')),
-                            PixelTeclaLarga(rotulo: 'Galeria', icone: kIcones['galeria']!, ativa: em('/galeria'), aoTocar: () => ir('/galeria')),
                             if (coding)
                               PixelTeclaLarga(rotulo: 'Coding', icone: kIcones['coding']!, ativa: em('/coding'), aoTocar: () => ir('/coding')),
                             PixelTeclaLarga(rotulo: 'Cofre', icone: kIcones['cofre']!, ativa: em('/cofre'), aoTocar: () => ir('/cofre')),
+                            // Galeria e Caderno moram no Mais (pedido de 01/01/2027).
+                            PixelTeclaLarga(
+                              rotulo: 'Mais',
+                              icone: kIcones['mais']!,
+                              ativa: rotaDoMais(location),
+                              contador: ref.watch(ideiasProntasProvider),
+                              aoTocar: () => abrirMais(context, ir),
+                            ),
                           ],
                         ),
                       ),
@@ -149,7 +158,7 @@ class PixelChassis extends ConsumerWidget {
 
 /// Telas que já foram refeitas igual ao quadro e desenham o próprio topo
 /// (olhos, nome e sorriso). As outras ganham o topo simples daqui.
-const kRotasPixel = <String>{'/missoes', '/habitos', '/calendario', '/noticias', '/casa', '/cofre', '/galeria', '/coding', '/chat'};
+const kRotasPixel = <String>{'/missoes', '/habitos', '/caderno', '/calendario', '/noticias', '/casa', '/cofre', '/galeria', '/coding', '/chat'};
 
 bool pixelTemTopoProprio(String location) =>
     kRotasPixel.contains(location) || RegExp(r'^/coding/\d+/chat$').hasMatch(location);
@@ -167,6 +176,7 @@ _TopoInfo _topoDaTela(String location) {
   bool em(String p) => location == p || location.startsWith('$p/');
   if (em('/missoes')) return _TopoInfo('Missões', sprite: kFlores['tulipa']);
   if (em('/habitos')) return _TopoInfo('Hábitos', sprite: kFlores['sol']);
+  if (em('/caderno')) return const _TopoInfo('Caderno', sprite: kCaderno);
   if (em('/calendarios')) return const _TopoInfo('Calendários', icone: _calendario, corIcone: TelinhaColors.azul);
   if (em('/calendario')) return const _TopoInfo('Calendário', icone: _calendario, corIcone: TelinhaColors.azul);
   if (em('/chat')) return _TopoInfo('Chat', icone: kIcones['chat'], corIcone: kScenePalette['p']!);

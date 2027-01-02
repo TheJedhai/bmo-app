@@ -5,7 +5,7 @@ import 'package:bmo_app/features/cadernos/data/caderno.dart';
 import 'package:bmo_app/features/cadernos/data/caderno_client.dart';
 import 'package:bmo_app/features/cadernos/data/caderno_providers.dart';
 import 'package:bmo_app/features/cadernos/data/caderno_repository.dart';
-import 'package:bmo_app/features/telinha/telas/pixel_noticias_screen.dart';
+import 'package:bmo_app/features/telinha/telas/pixel_caderno_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,7 +26,7 @@ class _RepoFalso extends CadernoRepository {
   }
 }
 
-Future<_RepoFalso> _abrir(WidgetTester tester, {Size tamanho = const Size(390, 844), int? cadernoId = 1}) async {
+Future<_RepoFalso> _abrir(WidgetTester tester, {Size tamanho = const Size(390, 844)}) async {
   tester.view.physicalSize = tamanho;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -40,7 +40,7 @@ Future<_RepoFalso> _abrir(WidgetTester tester, {Size tamanho = const Size(390, 8
       noitesDoCadernoProvider.overrideWith((ref) async => noitesExemplo),
       ideiaCompletaProvider.overrideWith((ref, chave) async => ideiasExemplo.firstWhere((i) => i.id == chave.ideia)),
     ],
-    child: MaterialApp(home: Scaffold(body: PixelNoticiasScreen(cadernoId: cadernoId))),
+    child: const MaterialApp(home: Scaffold(body: PixelCadernoScreen())),
   ));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
@@ -93,35 +93,17 @@ void main() {
     );
   });
 
-  testWidgets('Notícias tem a ficha Caderno e ela mostra ideias e noites', (tester) async {
-    await _abrir(tester, cadernoId: null);
-    // Sem tecla nem lugar próprio: o caderno é uma ficha em Notícias.
-    expect(find.text('Caderno · 2'), findsOneWidget);
-    expect(find.text('PRONTAS PARA DECIDIR · 2'), findsNothing);
-    await tester.tap(find.text('Caderno · 2'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+  testWidgets('tela mostra as ideias por estado e depois as noites', (tester) async {
+    await _abrir(tester);
     expect(find.text('2 ideias para decidir'), findsOneWidget);
-    expect(find.text('Marcar como lidas'), findsNothing);
+    // As prontas para decidir ficam à vista sem rolar.
     expect(find.text('PRONTAS PARA DECIDIR · 2'), findsOneWidget);
     expect(find.text('Idade de domínio'), findsOneWidget);
-    final lista = find.descendant(of: find.byType(RefreshIndicator), matching: find.byType(Scrollable));
-    await tester.scrollUntilVisible(find.text('3 de 5 perguntas resolvidas'), 200, scrollable: lista);
-    await tester.scrollUntilVisible(find.text('NOVAS · 2'), 200, scrollable: lista);
-    await tester.scrollUntilVisible(find.text('1 aceita · 1 descartada'), 200, scrollable: lista);
-    await tester.scrollUntilVisible(find.text('A noite passada, de quarta para quinta (30 para 31/12)'), 200, scrollable: lista);
-    // Voltar a um filtro de notícias fecha o caderno.
-    await tester.tap(find.text('Todas'));
-    await tester.pump();
-    expect(find.text('PRONTAS PARA DECIDIR · 2'), findsNothing);
-  });
-
-  testWidgets('computador: caderno na lista da esquerda, noites ao lado', (tester) async {
-    await _abrir(tester, tamanho: const Size(1280, 1000));
-    expect(find.text('Pesquisa'), findsOneWidget);
-    expect(find.text('Caderno'), findsOneWidget);
-    expect(find.text('Últimas noites'), findsOneWidget);
-    expect(find.text('PRONTAS PARA DECIDIR · 2'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('3 de 5 perguntas resolvidas'), 200);
+    await tester.scrollUntilVisible(find.text('NOVAS · 2'), 200);
+    await tester.scrollUntilVisible(find.text('1 aceita · 1 descartada'), 200);
+    await tester.scrollUntilVisible(find.text('ÚLTIMAS NOITES'), 200);
+    await tester.scrollUntilVisible(find.text('A noite passada, de quarta para quinta (30 para 31/12)'), 200);
   });
 
   testWidgets('descartar pede o motivo e manda as palavras do usuário', (tester) async {

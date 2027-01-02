@@ -28,6 +28,7 @@ import 'telinha_colors.dart';
 import 'telinha_chat_ponte.dart';
 import 'telas/pixel_habitos_screen.dart';
 import 'telinha_data.dart';
+import 'widgets/pixel_mais.dart';
 import 'widgets/pixel_teclas.dart';
 
 /// Home Pixel: tudo acontece na telinha que é o rosto do BMO.
@@ -155,8 +156,7 @@ class _TelinhaHomeScreenState extends ConsumerState<TelinhaHomeScreen> {
       coding: features.contains('coding'),
       concluindo: _concluindo,
       ceu: corDoCeu(agora),
-      // O caderno mora em Notícias: ideia pronta também levanta a bandeira.
-      cartaNova: naoLidas > 0 || prontas > 0,
+      cartaNova: naoLidas > 0,
       noticiasNaoLidas: naoLidas,
       codingNaoLidas: avisos.coding,
       ideiasProntas: prontas,
@@ -268,16 +268,14 @@ class _DadosHome {
   /// Cor do céu agora (muda com o horário).
   final Color ceu;
 
-  /// Há notícia para ler ou ideia do caderno pronta: a bandeirinha da caixa
-  /// de correio fica levantada.
+  /// Há notícia para ler: a bandeirinha da caixa de correio fica levantada.
   final bool cartaNova;
 
   /// Contadores dos lugares do jardim no iPhone (notícias e Coding).
   final int noticiasNaoLidas;
   final int codingNaoLidas;
 
-  /// Ideias do caderno de pesquisa esperando decisão (somam no contador de
-  /// Notícias, onde o caderno mora).
+  /// Ideias do caderno de pesquisa esperando decisão (contador do Mais).
   final int ideiasProntas;
 }
 
@@ -509,10 +507,11 @@ class _Lugares extends StatelessWidget {
     final itens = <(String, List<String>, VoidCallback, int)>[
       ('Hábitos', kFlores['sol']!, () => ir('/habitos'), 0),
       ('Casa', kCasa, () => ir('/casa'), 0),
-      ('Notícias', cartaNova ? kCorreio : kCorreioBaixo, () => ir('/noticias'), noticias + ideiasProntas),
-      ('Galeria', kCavalete, () => ir('/galeria'), 0),
+      ('Notícias', cartaNova ? kCorreio : kCorreioBaixo, () => ir('/noticias'), noticias),
       if (coding) ('Coding', kComputador, () => ir('/coding'), codingAvisos),
       ('Cofre', kBau, () => ir('/cofre'), 0),
+      // Galeria e Caderno moram no Mais (pedido de 01/01/2027).
+      ('Mais', kMais, () => abrirMais(context, ir), ideiasProntas),
     ];
     return Semantics(
       container: true,
@@ -551,19 +550,7 @@ class _Lugares extends StatelessWidget {
                                 Positioned(
                                   right: -4,
                                   top: -6,
-                                  child: ExcludeSemantics(
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                                      constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-                                      decoration: BoxDecoration(
-                                        color: TelinhaColors.coral,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Text(it.$4 > 99 ? '99+' : '${it.$4}',
-                                          style: TelinhaText.corpo(size: 12, weight: FontWeight.w800, color: TelinhaColors.textoCeu)),
-                                    ),
-                                  ),
+                                  child: ExcludeSemantics(child: ContadorPixel(it.$4)),
                                 ),
                             ],
                           ),
@@ -629,14 +616,14 @@ class _Computador extends StatelessWidget {
           height: altura,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(26, 26, 12, 26),
-            child: _conteudo(),
+            child: _conteudo(context),
           ),
         ),
       );
     });
   }
 
-  Widget _conteudo() {
+  Widget _conteudo(BuildContext context) {
     return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -670,10 +657,15 @@ class _Computador extends StatelessWidget {
                   PixelTeclaLarga(rotulo: 'Falar', icone: kIcones['mic']!, grande: true, aoTocar: () => ir('/chat')),
                   PixelTeclaLarga(rotulo: 'Notícias', icone: kIcones['noticias']!, aoTocar: () => ir('/noticias')),
                   PixelTeclaLarga(rotulo: 'Casa', icone: kIcones['casa']!, aoTocar: () => ir('/casa')),
-                  PixelTeclaLarga(rotulo: 'Galeria', icone: kIcones['galeria']!, aoTocar: () => ir('/galeria')),
                   if (dados.coding)
                     PixelTeclaLarga(rotulo: 'Coding', icone: kIcones['coding']!, aoTocar: () => ir('/coding')),
                   PixelTeclaLarga(rotulo: 'Cofre', icone: kIcones['cofre']!, aoTocar: () => ir('/cofre')),
+                  PixelTeclaLarga(
+                    rotulo: 'Mais',
+                    icone: kIcones['mais']!,
+                    contador: dados.ideiasProntas,
+                    aoTocar: () => abrirMais(context, ir),
+                  ),
                 ],
               ),
             ),

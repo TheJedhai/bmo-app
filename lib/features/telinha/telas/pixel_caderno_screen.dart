@@ -8,45 +8,157 @@ import '../../cadernos/data/caderno_providers.dart';
 import '../telinha_colors.dart';
 import '../widgets/pixel_kit.dart';
 
-/// Peças do caderno de pesquisa no estilo Pixel (pedido de 31/12/2026).
+/// Caderno de pesquisa no estilo Pixel (pedido de 31/12/2026).
 ///
 /// O caderno pesquisa um tema sozinho, noite após noite: levanta ideias,
-/// investiga cada uma com cinco perguntas e dá um parecer. Ele mora dentro
-/// de Notícias (a caixa de correio: o que chegou enquanto você dormia),
-/// como uma ficha ao lado dos filtros, sem tecla própria (pedido de
-/// 01/01/2027). Estas peças mostram o que as últimas noites fizeram
-/// ([CadernoNoites]) e as ideias de um caderno ([CadernoIdeias]): prontas
-/// para decidir (com o parecer e os botões), em investigação, novas e
-/// decididas. Tocar numa ideia abre a ficha com as fontes.
+/// investiga cada uma com cinco perguntas e dá um parecer. A tela mostra o
+/// que as últimas noites fizeram, as ideias prontas para decidir (com o
+/// parecer inteiro e os botões), as que estão em investigação, as novas e
+/// as já decididas. Tocar numa ideia abre a ficha com as fontes.
+class PixelCadernoScreen extends ConsumerStatefulWidget {
+  const PixelCadernoScreen({super.key});
 
-/// Linha de baixo do topo quando o caderno está aberto.
-String subDoCaderno(int prontas) => switch (prontas) {
-      0 => 'Nenhuma ideia esperando você',
-      1 => '1 ideia para decidir',
-      _ => '$prontas ideias para decidir',
-    };
-
-/// Nome do caderno na ficha de Notícias: «Caderno» quando só há um, o nome
-/// quando há vários; com as prontas na frente.
-String rotuloDoCaderno(Caderno c, {required bool varios}) {
-  final nome = varios ? c.nome : 'Caderno';
-  return c.prontas > 0 ? '$nome · ${c.prontas}' : nome;
+  @override
+  ConsumerState<PixelCadernoScreen> createState() => _PixelCadernoScreenState();
 }
 
-/// Tema e ideias de um caderno.
-class CadernoIdeias extends StatelessWidget {
-  const CadernoIdeias({super.key, required this.caderno});
-
-  final Caderno caderno;
+class _PixelCadernoScreenState extends ConsumerState<PixelCadernoScreen> {
+  int? _escolhido;
 
   @override
   Widget build(BuildContext context) {
+    final cadernosAsync = ref.watch(cadernosProvider);
+    final cadernos = cadernosAsync.valueOrNull ?? const <Caderno>[];
+    final prontas = ref.watch(ideiasProntasProvider);
+    final sub = cadernosAsync.isLoading && cadernos.isEmpty
+        ? null
+        : prontas == 0
+            ? 'Nenhuma ideia esperando você'
+            : prontas == 1
+                ? '1 ideia para decidir'
+                : '$prontas ideias para decidir';
+
+    Caderno? atual;
+    for (final c in cadernos) {
+      if (c.id == _escolhido) atual = c;
+    }
+    atual ??= cadernos.isEmpty ? null : cadernos.first;
+
+    final cabecalho = PixelCabecalho(titulo: 'Caderno', sub: sub, desenho: kDesenhoCaderno);
+
+    final List<Widget> ideias = cadernosAsync.when<List<Widget>>(
+      loading: () => const [PixelAviso('Abrindo o caderno...')],
+      error: (e, _) => [PixelAviso('Não consegui abrir o caderno.', acao: () => recarregarCaderno(ref))],
+      data: (lista) {
+        if (lista.isEmpty) {
+          return const [
+            PixelAviso(
+              'Ainda não tem caderno. Peça ao BMO no chat, por exemplo: '
+              '"cria um caderno para pesquisar ideias de renda extra".',
+            ),
+          ];
+        }
+        final c = atual!;
+        return [
+          if (lista.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 4),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final x in lista)
+                    PixelFicha(
+                      rotulo: x.prontas > 0 ? '${x.nome} · ${x.prontas}' : x.nome,
+                      ligada: x.id == c.id,
+                      aoTocar: () => setState(() => _escolhido = x.id),
+                    ),
+                ],
+              ),
+            ),
+          _TemaDoCaderno(caderno: c),
+          _IdeiasDoCaderno(caderno: c),
+        ];
+      },
+    );
+
+    const noites = _UltimasNoites();
+
+    Future<void> atualizar() async {
+      recarregarCaderno(ref);
+      await ref.read(cadernosProvider.future).catchError((_) => const <Caderno>[]);
+    }
+
+    if (pixelLargo(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          cabecalho,
+          Expanded(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1120),
+                child: RefreshIndicator(
+                  onRefresh: atualizar,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(40, 14, 40, 30),
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: ideias),
+                          ),
+                          const SizedBox(width: 28),
+                          const Expanded(flex: 2, child: noites),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [_TemaDoCaderno(caderno: caderno), _IdeiasDoCaderno(caderno: caderno)],
+      children: [
+        cabecalho,
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: atualizar,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+              // As ideias para decidir vêm antes das noites, à vista sem rolar.
+              children: [...ideias, noites],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
+
+/// Caderno de espiral para o topo da tela (letras de [kKitPalette]).
+const kDesenhoCaderno = [
+  '..l.l.l.l.l.l..',
+  '.cncncncncncnc.',
+  '.cwwwwwwwwwwwc.',
+  '.cwrrrrrrrrwwc.',
+  '.cwwwwwwwwwwwc.',
+  '.cwrrrrrrrwwwc.',
+  '.cwwwwwwwwwwwc.',
+  '.cwrrrrrrrrwwc.',
+  '.cwwwwwwwwwwwc.',
+  '.cwrrrrrwwwyyc.',
+  '.cwwwwwwwwwyyc.',
+  '.ccccccccccccc.',
+];
 
 // ------------------------------------------------------------------
 // Peças comuns
@@ -162,19 +274,14 @@ class _BolinhasFicha extends StatelessWidget {
 // Noites
 // ------------------------------------------------------------------
 
-/// As noites do caderno da última semana: a mais nova aberta, as outras
-/// abrem com um toque.
-class CadernoNoites extends ConsumerStatefulWidget {
-  const CadernoNoites({super.key, this.comTitulo = true});
-
-  /// No computador a coluna já tem o título «Últimas noites» em letra grande.
-  final bool comTitulo;
+class _UltimasNoites extends ConsumerStatefulWidget {
+  const _UltimasNoites();
 
   @override
-  ConsumerState<CadernoNoites> createState() => _CadernoNoitesState();
+  ConsumerState<_UltimasNoites> createState() => _UltimasNoitesState();
 }
 
-class _CadernoNoitesState extends ConsumerState<CadernoNoites> {
+class _UltimasNoitesState extends ConsumerState<_UltimasNoites> {
   final _abertas = <DateTime>{};
 
   @override
@@ -206,15 +313,6 @@ class _CadernoNoitesState extends ConsumerState<CadernoNoites> {
         ];
       },
     );
-    if (!widget.comTitulo) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('Últimas noites', style: PixelTexto.titulo(28))),
-          for (final f in filhos) Padding(padding: const EdgeInsets.only(bottom: 8), child: f),
-        ],
-      );
-    }
     return _Grupo(titulo: 'Últimas noites', filhos: filhos);
   }
 }
@@ -286,7 +384,7 @@ class _TemaDoCaderno extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.only(top: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

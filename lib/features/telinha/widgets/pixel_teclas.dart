@@ -139,6 +139,7 @@ class PixelTeclaLarga extends StatelessWidget {
     required this.aoTocar,
     this.ativa = false,
     this.grande = false,
+    this.contador = 0,
   });
 
   final String rotulo;
@@ -146,6 +147,9 @@ class PixelTeclaLarga extends StatelessWidget {
   final VoidCallback aoTocar;
   final bool ativa;
   final bool grande;
+
+  /// Novidades: aparece uma bolinha com o número no canto da tecla.
+  final int contador;
 
   @override
   Widget build(BuildContext context) {
@@ -158,35 +162,63 @@ class PixelTeclaLarga extends StatelessWidget {
     return Semantics(
       button: true,
       selected: ativa,
-      label: rotulo,
-      child: Container(
-        width: 84,
-        height: altura,
-        decoration: BoxDecoration(
-          color: fundo,
-          borderRadius: BorderRadius.circular(grande ? 30 : 16),
-          boxShadow: [
-            BoxShadow(color: TelinhaColors.corpoSombra, offset: Offset(0, grande ? 6 : 5)),
-          ],
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(grande ? 30 : 16),
-            onTap: aoTocar,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                PixelIcon(icone, color: TelinhaColors.teclaTinta, cell: grande ? 3.4 : 2.2),
-                const SizedBox(height: 4),
-                ExcludeSemantics(
-                  child: Text(rotulo,
-                      style: TelinhaText.corpo(size: 13, weight: FontWeight.w700, color: TelinhaColors.teclaTinta)),
-                ),
+      label: contador > 0 ? '$rotulo, $contador novas' : rotulo,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 84,
+            height: altura,
+            decoration: BoxDecoration(
+              color: fundo,
+              borderRadius: BorderRadius.circular(grande ? 30 : 16),
+              boxShadow: [
+                BoxShadow(color: TelinhaColors.corpoSombra, offset: Offset(0, grande ? 6 : 5)),
               ],
             ),
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(grande ? 30 : 16),
+                onTap: aoTocar,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    PixelIcon(icone, color: TelinhaColors.teclaTinta, cell: grande ? 3.4 : 2.2),
+                    const SizedBox(height: 4),
+                    ExcludeSemantics(
+                      child: Text(rotulo,
+                          style: TelinhaText.corpo(size: 13, weight: FontWeight.w700, color: TelinhaColors.teclaTinta)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
+          if (contador > 0)
+            Positioned(right: -6, top: -6, child: ExcludeSemantics(child: ContadorPixel(contador))),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bolinha coral com o número de novidades (teclas e janela do Mais).
+class ContadorPixel extends StatelessWidget {
+  const ContadorPixel(this.n, {super.key});
+
+  final int n;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+      decoration: BoxDecoration(color: TelinhaColors.coral, borderRadius: BorderRadius.circular(10)),
+      alignment: Alignment.center,
+      child: Text(
+        n > 99 ? '99+' : '$n',
+        style: TelinhaText.corpo(size: 12, weight: FontWeight.w800, color: TelinhaColors.textoCeu),
       ),
     );
   }

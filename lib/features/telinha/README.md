@@ -30,15 +30,18 @@ cada missão de hoje é uma planta que abre quando é concluída. Nada murcha.
 - `telas/pixel_habitos_screen.dart`: tela `/habitos` (grupos por período,
   semana, sequência, criar/editar) e as peças que a Home usa (`FlorMini`,
   `BolinhasHabito`, `abrirMenuHabito`). Dados em `features/habits/data/`.
-- `telas/caderno_pecas.dart`: caderno de pesquisa (31/12/2026), que mora
-  dentro de Notícias desde 01/01/2027 (sem tecla nem lugar próprio): ficha
-  "Caderno · N" antes dos filtros no iPhone e item "Caderno" na seção
-  Pesquisa da lista do computador; `/noticias?caderno=<id>` abre direto.
-  Mostra as ideias prontas com o parecer e os botões Aceitar, Investigar
-  mais e Descartar (pede o motivo), as em investigação com as bolinhas da
-  ficha, as novas, as decididas e as últimas noites. Tocar na ideia abre a
-  ficha com as fontes. Ideia pronta levanta a bandeira da caixa de correio e
-  soma no contador de Notícias. Dados em `features/cadernos/data/`.
+- `telas/pixel_caderno_screen.dart`: tela `/caderno` do caderno de pesquisa
+  (31/12/2026): últimas noites, ideias prontas com o parecer e os botões
+  Aceitar, Investigar mais e Descartar (pede o motivo), em investigação com
+  as bolinhas da ficha, novas e decididas. Tocar na ideia abre a ficha com as
+  fontes. Dados em `features/cadernos/data/` (`GET /cadernos`, `/ideias`,
+  `/noites` e `POST .../decisao`). Entra pelo botão Mais (01/01/2027).
+- `widgets/pixel_mais.dart`: botão Mais, último da barra de teclas do
+  computador e da fileira de lugares do iPhone. Abre uma janela (folha de
+  baixo no iPhone) com as telas que não cabem na barra: Galeria e Caderno,
+  listadas em `kItensDoMais`. O número de ideias prontas do caderno aparece
+  no botão e no quadradinho do Caderno. A bandeira da caixa de correio é só
+  das notícias.
 - `telinha_home_screen.dart`: telas de iPhone e computador.
 - `telinha_colors.dart`: paleta e letras da Home Pixel.
 - `widgets/pixel_chassis.dart`: corpo, tela e teclas das telas internas
